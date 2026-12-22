@@ -8,7 +8,6 @@ import { useRouter } from "@/i18n/navigation";
 
 export default function AdminLoginPage() {
   const t = useTranslations("admin.auth");
-  const rolesT = useTranslations("admin.roles");
   const router = useRouter();
 
   const [email, setEmail] = useState("");
@@ -37,11 +36,6 @@ export default function AdminLoginPage() {
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const fillDemo = (demoEmail: string, demoPassword: string) => {
-    setEmail(demoEmail);
-    setPassword(demoPassword);
   };
 
   return (
@@ -102,40 +96,6 @@ export default function AdminLoginPage() {
               {isLoading ? t("signingIn") : t("signIn")}
             </Button>
           </form>
-
-          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5 text-xs">
-            <p className="mb-2 font-semibold text-[var(--ink-muted)]">
-              {t("demoAccounts")}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onPress={() =>
-                  fillDemo("superadmin@atelier.com", "SuperAdmin@2026")
-                }
-              >
-                {rolesT("super_admin")}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onPress={() => fillDemo("admin@atelier.com", "Admin@2026")}
-              >
-                {rolesT("admin")}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onPress={() => fillDemo("staff@atelier.com", "Staff@2026")}
-              >
-                {rolesT("staff")}
-              </Button>
-            </div>
-          </div>
         </Card.Content>
       </Card>
     </div>

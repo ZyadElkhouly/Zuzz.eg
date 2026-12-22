@@ -214,6 +214,7 @@
       "invoices": "Invoices",
       "settings": "Settings",
       "permissions": "Permissions",
+      "users": "Users",
       "storefront": "View Storefront",
       "logout": "Sign Out"
     },
@@ -519,6 +520,28 @@
       "taxLabelAr": "Tax Label (AR)",
       "save": "Save Settings",
       "saved": "Store settings updated"
+    },
+    "users": {
+      "title": "Users Management",
+      "subtitle": "Manage admin and staff accounts, update emails and passwords.",
+      "name": "Name",
+      "email": "Email Address",
+      "role": "Role",
+      "status": "Status",
+      "actions": "Actions",
+      "active": "Active",
+      "inactive": "Inactive",
+      "you": "You",
+      "edit": "Edit",
+      "editTitle": "Edit User Credentials",
+      "newPassword": "New Password",
+      "passwordPlaceholder": "Leave blank to keep current password",
+      "passwordHint": "Minimum 6 characters if changing password.",
+      "save": "Save Changes",
+      "updatedSuccess": "User credentials updated successfully",
+      "emailInUse": "This email address is already in use.",
+      "passwordMinLength": "Password must be at least 6 characters.",
+      "invalidInput": "Please provide a valid email or password."
     },
     "common": {
       "loading": "Loading...",

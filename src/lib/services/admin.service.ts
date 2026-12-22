@@ -10,9 +10,11 @@ import {
   ProductModel,
   RefundModel,
   StoreSettingsModel,
+  UserModel,
   getNextSequence,
 } from "@/models";
 import { ensureSeeded } from "@/lib/services/store.service";
+import { hashPassword } from "@/lib/auth/session";
 import {
   resolveRolePermissions,
   type RolePermissionMatrix,
@@ -987,4 +989,74 @@ export async function updateRolePermissionsConfig(
     { $set: { rolePermissions: matrix } }
   );
   return resolveRolePermissions(matrix);
+}
+
+export interface AdminUserRow {
+  id: string;
+  name: string;
+  email: string;
+  role: "super_admin" | "admin" | "staff";
+  isActive: boolean;
+  createdAt: string;
+}
+
+export async function listAdminUsers(): Promise<AdminUserRow[]> {
+  await ensureSeeded();
+  await connectToDatabase();
+  const docs = await UserModel.find({
+    role: { $in: ["super_admin", "admin", "staff"] },
+  })
+    .sort({ createdAt: 1 })
+    .lean();
+
+  return docs.map((u) => ({
+    id: u._id.toString(),
+    name: u.name,
+    email: u.email,
+    role: u.role as "super_admin" | "admin" | "staff",
+    isActive: Boolean(u.isActive),
+    createdAt: u.createdAt ? new Date(u.createdAt).toISOString() : new Date().toISOString(),
+  }));
+}
+
+export async function updateAdminUserCredentials(
+  userId: string,
+  input: { email?: string; password?: string }
+): Promise<AdminUserRow | null> {
+  if (!mongoose.Types.ObjectId.isValid(userId)) {
+    return null;
+  }
+  await connectToDatabase();
+
+  const user = await UserModel.findById(userId).exec();
+  if (!user) return null;
+
+  if (input.email !== undefined) {
+    const normalizedEmail = input.email.toLowerCase();
+    if (normalizedEmail !== user.email) {
+      const existing = await UserModel.findOne({
+        email: normalizedEmail,
+        _id: { $ne: user._id },
+      }).lean();
+      if (existing) {
+        throw new Error("EMAIL_ALREADY_IN_USE");
+      }
+      user.email = normalizedEmail;
+    }
+  }
+
+  if (input.password !== undefined) {
+    user.passwordHash = hashPassword(input.password);
+  }
+
+  await user.save();
+
+  return {
+    id: user._id.toString(),
+    name: user.name,
+    email: user.email,
+    role: user.role as "super_admin" | "admin" | "staff",
+    isActive: Boolean(user.isActive),
+    createdAt: user.createdAt.toISOString(),
+  };
 }

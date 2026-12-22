@@ -13,6 +13,7 @@ import {
   Shield,
   ShoppingCart,
   Store,
+  UserCog,
   Users,
   Wallet,
   X,
@@ -92,6 +93,12 @@ export function AdminShell({ user, permissions, children }: AdminShellProps) {
       label: t("nav.permissions"),
       permission: "settings:manage",
       icon: <Shield className="h-4 w-4" />,
+    },
+    {
+      href: "/admin/users",
+      label: t("nav.users"),
+      permission: "settings:manage",
+      icon: <UserCog className="h-4 w-4" />,
     },
   ];
 

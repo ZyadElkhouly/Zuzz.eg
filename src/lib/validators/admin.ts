@@ -203,3 +203,12 @@ export const storeSettingsUpdateSchema = z.object({
   taxLabelEn: z.string().trim().max(60).default("VAT"),
   taxLabelAr: z.string().trim().max(60).default("ضريبة القيمة المضافة"),
 });
+
+export const adminUserUpdateSchema = z
+  .object({
+    email: z.string().trim().email().optional(),
+    password: z.string().min(6).max(128).optional(),
+  })
+  .refine((data) => data.email !== undefined || data.password !== undefined, {
+    message: "At least email or password must be provided",
+  });
