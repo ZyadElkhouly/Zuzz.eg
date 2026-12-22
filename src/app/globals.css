@@ -1,0 +1,61 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+
+:root {
+  --bg-canvas: #faf9f6;
+  --bg-surface: #ffffff;
+  --ink-primary: #141413;
+  --ink-muted: #6b6862;
+  --border-hairline: #e6e2da;
+  --accent-bronze: #9a5b3c;
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html[lang="en"] body {
+  font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+html[lang="ar"] body {
+  font-family: var(--font-cairo), "Cairo", ui-sans-serif, system-ui, sans-serif;
+  line-height: 1.75;
+}
+
+/* Prevent Arabic descenders (ي، ق، ج، م، etc.) from being clipped in headings & labels */
+html[dir="rtl"] h1,
+html[dir="rtl"] h2,
+html[dir="rtl"] h3,
+html[dir="rtl"] h4,
+html[dir="rtl"] p,
+html[dir="rtl"] span,
+html[dir="rtl"] a,
+html[dir="rtl"] button,
+html[dir="rtl"] label {
+  line-height: 1.6;
+}
+
+html[dir="rtl"] h1,
+html[dir="rtl"] h2,
+html[dir="rtl"] h3 {
+  line-height: 1.45;
+  padding-bottom: 0.08em;
+}
+
+.atelier-container {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+@media (min-width: 768px) {
+  .atelier-container {
+    padding-inline: 2rem;
+  }
+}
