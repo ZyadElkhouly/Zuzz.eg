@@ -193,6 +193,7 @@ export function ProductDetailClient({
               key={galleryMedia[activeImage].src}
               src={galleryMedia[activeImage].src}
               controls
+              muted
               playsInline
               className="h-full w-full object-cover"
             />

@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Plus, Search, Trash2, Upload, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Search, Trash2, Upload, X } from "lucide-react";
 import {
   Button,
   Card,
@@ -20,6 +20,14 @@ import {
 } from "@heroui/react";
 import { formatPrice, pickLocale } from "@/lib/utils/format";
 import type { Locale } from "@/lib/types/storefront";
+
+function moveArrayItem<T>(arr: T[], from: number, to: number): T[] {
+  if (to < 0 || to >= arr.length || from === to) return arr;
+  const copy = [...arr];
+  const [item] = copy.splice(from, 1);
+  copy.splice(to, 0, item);
+  return copy;
+}
 
 export interface AdminProductRow {
   id: string;
@@ -880,7 +888,7 @@ export function AdminProductsClient({
                         {imagesList.map((imgUrl, idx) => (
                           <div
                             key={`${imgUrl}-${idx}`}
-                            className="relative h-16 w-14 overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-neutral-100"
+                            className="relative h-20 w-16 overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-neutral-100"
                           >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
@@ -888,17 +896,49 @@ export function AdminProductsClient({
                               alt=""
                               className="h-full w-full object-cover"
                             />
+                            <span className="absolute top-0.5 start-0.5 rounded bg-black/75 px-1 text-[9px] font-semibold text-white">
+                              {idx + 1}
+                            </span>
                             <button
                               type="button"
+                              aria-label="Remove image"
                               onClick={() =>
                                 setImagesList((prev) =>
                                   prev.filter((_, i) => i !== idx)
                                 )
                               }
-                              className="absolute top-0.5 end-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-black/70 text-[10px] text-white"
+                              className="absolute top-0.5 end-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-black/75 text-[10px] text-white hover:bg-red-600"
                             >
                               ×
                             </button>
+                            <div className="absolute inset-x-0 bottom-0 flex justify-between bg-black/65 px-1 py-0.5 text-white">
+                              <button
+                                type="button"
+                                disabled={idx === 0}
+                                aria-label="Move earlier"
+                                onClick={() =>
+                                  setImagesList((prev) =>
+                                    moveArrayItem(prev, idx, idx - 1)
+                                  )
+                                }
+                                className="disabled:opacity-30"
+                              >
+                                <ChevronLeft className="h-3 w-3" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={idx === imagesList.length - 1}
+                                aria-label="Move later"
+                                onClick={() =>
+                                  setImagesList((prev) =>
+                                    moveArrayItem(prev, idx, idx + 1)
+                                  )
+                                }
+                                className="disabled:opacity-30"
+                              >
+                                <ChevronRight className="h-3 w-3" />
+                              </button>
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -1098,10 +1138,10 @@ export function AdminProductsClient({
                                   .split("\n")
                                   .map((s) => s.trim())
                                   .filter(Boolean)
-                                  .map((imgUrl, imgIdx) => (
+                                  .map((imgUrl, imgIdx, arr) => (
                                     <div
                                       key={`${imgUrl}-${imgIdx}`}
-                                      className="relative h-14 w-14 overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-white"
+                                      className="relative h-20 w-16 overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-white"
                                     >
                                       {/* eslint-disable-next-line @next/next/no-img-element */}
                                       <img
@@ -1109,6 +1149,9 @@ export function AdminProductsClient({
                                         alt=""
                                         className="h-full w-full object-cover"
                                       />
+                                      <span className="absolute top-0.5 start-0.5 rounded bg-black/75 px-1 text-[9px] font-semibold text-white">
+                                        {imgIdx + 1}
+                                      </span>
                                       <button
                                         type="button"
                                         aria-label="Remove color image"
@@ -1133,6 +1176,66 @@ export function AdminProductsClient({
                                       >
                                         <X className="h-2.5 w-2.5" />
                                       </button>
+                                      <div className="absolute inset-x-0 bottom-0 flex justify-between bg-black/65 px-1 py-0.5 text-white">
+                                        <button
+                                          type="button"
+                                          disabled={imgIdx === 0}
+                                          aria-label="Move earlier"
+                                          onClick={() =>
+                                            setColorsList((prev) =>
+                                              prev.map((c, idx) => {
+                                                if (idx !== cIdx) return c;
+                                                const list = c.imageUrlsText
+                                                  .split("\n")
+                                                  .map((s) => s.trim())
+                                                  .filter(Boolean);
+                                                const reordered = moveArrayItem(
+                                                  list,
+                                                  imgIdx,
+                                                  imgIdx - 1
+                                                );
+                                                return {
+                                                  ...c,
+                                                  images: reordered,
+                                                  imageUrlsText: reordered.join("\n"),
+                                                };
+                                              })
+                                            )
+                                          }
+                                          className="disabled:opacity-30"
+                                        >
+                                          <ChevronLeft className="h-3 w-3" />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          disabled={imgIdx === arr.length - 1}
+                                          aria-label="Move later"
+                                          onClick={() =>
+                                            setColorsList((prev) =>
+                                              prev.map((c, idx) => {
+                                                if (idx !== cIdx) return c;
+                                                const list = c.imageUrlsText
+                                                  .split("\n")
+                                                  .map((s) => s.trim())
+                                                  .filter(Boolean);
+                                                const reordered = moveArrayItem(
+                                                  list,
+                                                  imgIdx,
+                                                  imgIdx + 1
+                                                );
+                                                return {
+                                                  ...c,
+                                                  images: reordered,
+                                                  imageUrlsText: reordered.join("\n"),
+                                                };
+                                              })
+                                            )
+                                          }
+                                          className="disabled:opacity-30"
+                                        >
+                                          <ChevronRight className="h-3 w-3" />
+                                        </button>
+                                      </div>
                                     </div>
                                   ))}
                               </div>
