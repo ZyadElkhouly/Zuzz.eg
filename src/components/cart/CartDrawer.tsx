@@ -238,6 +238,7 @@ export function CartDrawer({
                   <Button
                     variant="primary"
                     fullWidth
+                    className="rounded-full bg-[#172C49] font-semibold text-[#F2C52C]"
                     onPress={() => {
                       closeDrawer();
                       router.push("/checkout");

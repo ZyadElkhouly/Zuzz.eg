@@ -63,18 +63,18 @@ export async function Footer() {
   ].filter((s) => s.url.length > 0);
 
   return (
-    <footer className="mt-24 border-t border-[var(--border-hairline)] bg-white">
+    <footer className="mt-24 border-t border-[#172C49]/20 bg-[#172C49] text-[#E8DCC5]">
       <div className="atelier-container py-14">
         <div className="grid gap-10 md:grid-cols-4">
           <div className="space-y-3 md:col-span-2">
-            <p className="text-base font-bold tracking-[0.2em] uppercase">
+            <p className="text-base font-bold tracking-[0.2em] text-[#F2C52C] uppercase">
               {brandT("name")}
             </p>
-            <p className="max-w-sm text-sm leading-relaxed text-[var(--ink-muted)]">
+            <p className="max-w-sm text-sm leading-relaxed text-[#E8DCC5]/80">
               {footerT("aboutText")}
             </p>
             {settings && (
-              <div className="space-y-1 pt-2 text-xs text-[var(--ink-muted)]">
+              <div className="space-y-1 pt-2 text-xs text-[#E8DCC5]/75">
                 {settings.supportEmail && <p>{settings.supportEmail}</p>}
                 {settings.supportPhone && (
                   <p dir="ltr" className="w-fit">
@@ -97,7 +97,7 @@ export async function Footer() {
                     rel="noopener noreferrer"
                     aria-label={social.name}
                     title={social.name}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-hairline)] text-[var(--ink-primary)] transition-colors hover:bg-[var(--ink-primary)] hover:text-white"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E8DCC5]/25 text-[#E8DCC5] transition-colors hover:border-[#F2C52C] hover:bg-[#F2C52C] hover:text-[#172C49]"
                   >
                     {social.icon}
                   </a>
@@ -107,14 +107,14 @@ export async function Footer() {
           </div>
 
           <div className="space-y-3">
-            <p className="text-xs font-semibold tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+            <p className="text-xs font-semibold tracking-[0.14em] text-[#F2C52C] uppercase">
               {footerT("navigation")}
             </p>
             <ul className="space-y-2.5 text-sm">
               <li>
                 <Link
                   href="/"
-                  className="text-[var(--ink-primary)] hover:underline"
+                  className="text-[#E8DCC5] hover:text-[#F2C52C] hover:underline"
                 >
                   {navT("home")}
                 </Link>
@@ -122,7 +122,7 @@ export async function Footer() {
               <li>
                 <Link
                   href="/shop"
-                  className="text-[var(--ink-primary)] hover:underline"
+                  className="text-[#E8DCC5] hover:text-[#F2C52C] hover:underline"
                 >
                   {navT("shop")}
                 </Link>
@@ -130,7 +130,7 @@ export async function Footer() {
               <li>
                 <Link
                   href="/shop?sort=newest"
-                  className="text-[var(--ink-primary)] hover:underline"
+                  className="text-[#E8DCC5] hover:text-[#F2C52C] hover:underline"
                 >
                   {navT("newArrivals")}
                 </Link>
@@ -138,7 +138,7 @@ export async function Footer() {
               <li>
                 <Link
                   href="/about"
-                  className="text-[var(--ink-primary)] hover:underline"
+                  className="text-[#E8DCC5] hover:text-[#F2C52C] hover:underline"
                 >
                   {navT("about")}
                 </Link>
@@ -147,14 +147,14 @@ export async function Footer() {
           </div>
 
           <div className="space-y-3">
-            <p className="text-xs font-semibold tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+            <p className="text-xs font-semibold tracking-[0.14em] text-[#F2C52C] uppercase">
               {footerT("customerCare")}
             </p>
             <ul className="space-y-2.5 text-sm">
               <li>
                 <Link
                   href="/contact"
-                  className="text-[var(--ink-primary)] hover:underline"
+                  className="text-[#E8DCC5] hover:text-[#F2C52C] hover:underline"
                 >
                   {navT("contact")}
                 </Link>
@@ -162,7 +162,7 @@ export async function Footer() {
               <li>
                 <Link
                   href="/cart"
-                  className="text-[var(--ink-primary)] hover:underline"
+                  className="text-[#E8DCC5] hover:text-[#F2C52C] hover:underline"
                 >
                   {navT("cart")}
                 </Link>
@@ -171,7 +171,7 @@ export async function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-[var(--border-hairline)] pt-6 text-xs text-[var(--ink-muted)] sm:flex-row sm:items-center">
+        <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-[#E8DCC5]/15 pt-6 text-xs text-[#E8DCC5]/70 sm:flex-row sm:items-center">
           <p>
             © {new Date().getFullYear()} {brandT("name")}. {footerT("rights")}
           </p>

@@ -33,7 +33,7 @@ export function ProductCard({
     <Link href={`/products/${product.slug}`} className="group block h-full">
       <Card
         variant="default"
-        className="h-full overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-white transition-all duration-200 group-hover:border-black/30 group-hover:shadow-sm"
+        className="h-full overflow-hidden rounded-2xl border border-[#172C49]/15 bg-[#EFE6D5] transition-all duration-200 group-hover:border-[#172C49]/40 group-hover:shadow-md"
       >
         <div className="relative aspect-square w-full overflow-hidden bg-[var(--bg-subtle)]">
           {product.images[0] ? (

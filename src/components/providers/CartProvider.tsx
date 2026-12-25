@@ -103,9 +103,11 @@ function isSameLine(
   a: Pick<CartItem, "productId" | "variantId" | "size" | "color" | "selectedOptions">,
   b: Pick<CartItem, "productId" | "variantId" | "size" | "color" | "selectedOptions">
 ): boolean {
+  const variantMatches =
+    a.variantId && b.variantId ? a.variantId === b.variantId : true;
   return (
     a.productId === b.productId &&
-    (a.variantId || "") === (b.variantId || "") &&
+    variantMatches &&
     a.size === b.size &&
     a.color === b.color &&
     optionsKey(a.selectedOptions) === optionsKey(b.selectedOptions)

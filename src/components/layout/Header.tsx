@@ -43,7 +43,7 @@ export function Header() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-white/95 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[#E8DCC5]/95 backdrop-blur-md">
       <div className="atelier-container flex h-16 items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Button
@@ -151,11 +151,11 @@ export function Header() {
             variant="outline"
             size="sm"
             onPress={openDrawer}
-            className="gap-2 rounded-full border-[var(--border-hairline)] bg-white text-[var(--ink-primary)]"
+            className="gap-2 rounded-full border-[#172C49]/25 bg-[#172C49] text-[#E8DCC5]"
           >
             <ShoppingBag className="h-4 w-4" />
             <span className="hidden sm:inline">{t("cart")}</span>
-            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--ink-primary)] px-1.5 text-[11px] font-medium text-white">
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#F2C52C] px-1.5 text-[11px] font-bold text-[#172C49]">
               {itemCount}
             </span>
           </Button>
@@ -168,7 +168,7 @@ export function Header() {
       >
         <Drawer.Backdrop isDismissable>
           <Drawer.Content placement={locale === "ar" ? "right" : "left"}>
-            <Drawer.Dialog className="w-72 bg-white p-6">
+            <Drawer.Dialog className="w-72 bg-[#E8DCC5] p-6 text-[#172C49]">
               <Drawer.Header className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-4">
                 <Drawer.Heading className="text-base font-bold tracking-[0.16em] uppercase">
                   {brandT("name")}

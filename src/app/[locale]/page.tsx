@@ -15,8 +15,9 @@ import {
   getStoreSettings,
 } from "@/lib/services/store.service";
 import { buildPageMetadata } from "@/lib/seo";
-import type { Locale } from "@/lib/types/storefront";
+import type { Locale, ProductDTO } from "@/lib/types/storefront";
 import { ProductCard } from "@/components/storefront/ProductCard";
+import { SneakerLookbook } from "@/components/storefront/SneakerLookbook";
 
 export const dynamic = "force-dynamic";
 
@@ -65,70 +66,70 @@ export default async function HomePage({
 
   const newArrivals = newArrivalsData.items;
   const allSneakers = allSneakersData.items;
-  const heroImage =
-    featuredProducts[0]?.images[0] ||
-    newArrivals[0]?.images[0] ||
-    "/images/hero-bg.jpg";
+
+  const lookbookMap = new Map<string, ProductDTO>();
+  for (const item of [...featuredProducts, ...newArrivals, ...allSneakers]) {
+    if (!lookbookMap.has(item.id)) {
+      lookbookMap.set(item.id, item);
+    }
+  }
+  const lookbookProducts = Array.from(lookbookMap.values()).slice(0, 8);
 
   return (
     <div className="bg-transparent">
-      {/* Minimal Editorial Sneaker Hero */}
-      <section className="relative overflow-hidden border-b border-[var(--border-hairline)] bg-white">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-35"
-          style={{ backgroundImage: "url('/images/hero-bg.jpg')" }}
+      {/* Interactive Sneaker Lookbook */}
+      {lookbookProducts.length > 0 ? (
+        <SneakerLookbook
+          products={lookbookProducts}
+          currency={settings.currency}
         />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/70 via-white/50 to-white/90"
-        />
-        <div className="atelier-container relative grid items-center gap-10 py-12 md:grid-cols-12 md:py-20">
-          <div className="space-y-6 md:col-span-6">
-            <p className="text-xs font-semibold tracking-[0.22em] text-[var(--ink-muted)] uppercase">
-              {t("heroEyebrow")}
-            </p>
-            <h1
-              className={`text-4xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-5xl lg:text-6xl ${
-                locale === "ar" ? "leading-[1.3]" : "lg:leading-[1.06]"
-              }`}
-            >
-              {t("heroTitle")}
-            </h1>
-            <p className="max-w-md text-base leading-relaxed text-[var(--ink-muted)]">
-              {t("heroSubtitle")}
-            </p>
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <Link
-                href="/shop"
-                className="inline-flex h-12 items-center gap-2 rounded-full bg-[var(--ink-primary)] px-8 text-sm font-medium text-white transition-opacity hover:opacity-90"
+      ) : (
+        <section className="relative overflow-hidden border-b border-[var(--border-hairline)] bg-white">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-35"
+            style={{ backgroundImage: "url('/images/hero-bg.jpg')" }}
+          />
+          <div className="atelier-container relative grid items-center gap-10 py-12 md:grid-cols-12 md:py-20">
+            <div className="space-y-6 md:col-span-6">
+              <p className="text-xs font-semibold tracking-[0.22em] text-[var(--ink-muted)] uppercase">
+                {t("heroEyebrow")}
+              </p>
+              <h1
+                className={`text-4xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-5xl lg:text-6xl ${
+                  locale === "ar" ? "leading-[1.3]" : "lg:leading-[1.06]"
+                }`}
               >
-                <span>{t("shopCollection")}</span>
-                <ArrowIcon className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/shop?sort=newest"
-                className="inline-flex h-12 items-center rounded-full border border-[var(--border-hairline)] bg-white px-7 text-sm font-medium text-[var(--ink-primary)] transition-colors hover:bg-neutral-50"
-              >
-                {t("newArrivalsCta")}
-              </Link>
+                {t("heroTitle")}
+              </h1>
+              <p className="max-w-md text-base leading-relaxed text-[var(--ink-muted)]">
+                {t("heroSubtitle")}
+              </p>
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <Link
+                  href="/shop"
+                  className="inline-flex h-12 items-center gap-2 rounded-full bg-[var(--ink-primary)] px-8 text-sm font-medium text-white transition-opacity hover:opacity-90"
+                >
+                  <span>{t("shopCollection")}</span>
+                  <ArrowIcon className="h-4 w-4" />
+                </Link>
+              </div>
+            </div>
+            <div className="md:col-span-6">
+              <div className="relative aspect-square w-full overflow-hidden rounded-3xl bg-[var(--bg-subtle)]">
+                <Image
+                  src="/images/hero-bg.jpg"
+                  alt={t("heroTitle")}
+                  fill
+                  priority
+                  sizes="(max-width: 768px) 100vw, 50vw"
+                  className="object-cover"
+                />
+              </div>
             </div>
           </div>
-
-          <div className="md:col-span-6">
-            <div className="relative aspect-square w-full overflow-hidden rounded-3xl bg-[var(--bg-subtle)]">
-              <Image
-                src={heroImage}
-                alt={t("heroTitle")}
-                fill
-                priority
-                sizes="(max-width: 768px) 100vw, 50vw"
-                className="object-cover"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Featured Collection */}
       {featuredProducts.length > 0 && (
@@ -232,35 +233,35 @@ export default async function HomePage({
       )}
 
       {/* Benefits Section */}
-      <section className="border-t border-[var(--border-hairline)] bg-white py-16">
+      <section className="border-t border-[var(--border-hairline)] bg-[#E8DCC5] py-16">
         <div className="atelier-container">
-          <h2 className="mb-8 text-center text-2xl font-bold tracking-tight sm:text-3xl">
+          <h2 className="mb-8 text-center text-2xl font-bold tracking-tight text-[#172C49] sm:text-3xl">
             {t("valuesTitle")}
           </h2>
           <div className="grid gap-6 md:grid-cols-3">
-            <div className="rounded-2xl border border-[var(--border-hairline)] bg-white p-6">
+            <div className="rounded-2xl border border-[#172C49]/15 bg-[#EFE6D5] p-6">
               <div className="space-y-3">
-                <Truck className="h-5 w-5 text-[var(--ink-primary)]" />
-                <h3 className="text-base font-semibold">{t("value1Title")}</h3>
-                <p className="text-sm leading-relaxed text-[var(--ink-muted)]">
+                <Truck className="h-5 w-5 text-[#172C49]" />
+                <h3 className="text-base font-semibold text-[#172C49]">{t("value1Title")}</h3>
+                <p className="text-sm leading-relaxed text-[#4A5B73]">
                   {t("value1Desc")}
                 </p>
               </div>
             </div>
-            <div className="rounded-2xl border border-[var(--border-hairline)] bg-white p-6">
+            <div className="rounded-2xl border border-[#172C49]/15 bg-[#EFE6D5] p-6">
               <div className="space-y-3">
-                <RefreshCw className="h-5 w-5 text-[var(--ink-primary)]" />
-                <h3 className="text-base font-semibold">{t("value2Title")}</h3>
-                <p className="text-sm leading-relaxed text-[var(--ink-muted)]">
+                <RefreshCw className="h-5 w-5 text-[#172C49]" />
+                <h3 className="text-base font-semibold text-[#172C49]">{t("value2Title")}</h3>
+                <p className="text-sm leading-relaxed text-[#4A5B73]">
                   {t("value2Desc")}
                 </p>
               </div>
             </div>
-            <div className="rounded-2xl border border-[var(--border-hairline)] bg-white p-6">
+            <div className="rounded-2xl border border-[#172C49]/15 bg-[#EFE6D5] p-6">
               <div className="space-y-3">
-                <ShieldCheck className="h-5 w-5 text-[var(--ink-primary)]" />
-                <h3 className="text-base font-semibold">{t("value3Title")}</h3>
-                <p className="text-sm leading-relaxed text-[var(--ink-muted)]">
+                <ShieldCheck className="h-5 w-5 text-[#172C49]" />
+                <h3 className="text-base font-semibold text-[#172C49]">{t("value3Title")}</h3>
+                <p className="text-sm leading-relaxed text-[#4A5B73]">
                   {t("value3Desc")}
                 </p>
               </div>

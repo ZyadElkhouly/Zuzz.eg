@@ -12,6 +12,12 @@ import {
   getEffectivePrice,
   pickLocale,
 } from "@/lib/utils/format";
+import {
+  getAvailableSizes,
+  getSizeStock as getVariantSizeStock,
+  resolveActiveVariant,
+  resolveColorImages,
+} from "@/lib/utils/product-variants";
 import type { Locale, ProductDTO } from "@/lib/types/storefront";
 
 export function ProductDetailClient({
@@ -33,26 +39,10 @@ export function ProductDetailClient({
   const [selectedColorIndex, setSelectedColorIndex] = useState(0);
   const activeColor = product.colors[selectedColorIndex];
 
-  const getSizeStock = (size: string, colorIndex: number): number => {
-    if (!hasVariants) return product.stockQuantity;
-    const colorObj = product.colors[colorIndex];
-    const colorEn = colorObj?.name.en.toLowerCase() || "";
-    const colorAr = colorObj?.name.ar.toLowerCase() || "";
-    const matched = product.variants.find(
-      (v) =>
-        v.size === size &&
-        (v.color.toLowerCase() === colorEn || v.color.toLowerCase() === colorAr)
-    );
-    return matched ? matched.stockQuantity : 0;
-  };
+  const getSizeStock = (size: string, colorIndex: number): number =>
+    getVariantSizeStock(product, size, colorIndex);
 
-  const availableSizes = useMemo(() => {
-    if (product.sizes.length > 0) return product.sizes;
-    if (hasVariants) {
-      return Array.from(new Set(product.variants.map((v) => v.size)));
-    }
-    return ["41", "42", "43", "44", "45"];
-  }, [product.sizes, hasVariants, product.variants]);
+  const availableSizes = useMemo(() => getAvailableSizes(product), [product]);
 
   const [selectedSize, setSelectedSize] = useState(() => {
     if (!hasVariants) return availableSizes[0] || "One Size";
@@ -74,12 +64,10 @@ export function ProductDetailClient({
   });
   const [quantity, setQuantity] = useState(1);
 
-  const galleryImages = useMemo(() => {
-    if (activeColor?.images && activeColor.images.length > 0) {
-      return activeColor.images;
-    }
-    return product.images;
-  }, [activeColor, product.images]);
+  const galleryImages = useMemo(
+    () => resolveColorImages(product, activeColor),
+    [product, activeColor]
+  );
 
   const galleryMedia = useMemo(() => {
     const imgs = galleryImages.map((src) => ({ type: "image" as const, src }));
@@ -90,18 +78,10 @@ export function ProductDetailClient({
     return [...imgs, ...vids];
   }, [galleryImages, product.videos]);
 
-  const activeVariant = useMemo(() => {
-    if (!hasVariants) return null;
-    const colorEn = activeColor?.name.en.toLowerCase() || "";
-    const colorAr = activeColor?.name.ar.toLowerCase() || "";
-    return (
-      product.variants.find(
-        (v) =>
-          v.size === selectedSize &&
-          (v.color.toLowerCase() === colorEn || v.color.toLowerCase() === colorAr)
-      ) || null
-    );
-  }, [hasVariants, product.variants, activeColor, selectedSize]);
+  const activeVariant = useMemo(
+    () => resolveActiveVariant(product, selectedSize, activeColor),
+    [product, selectedSize, activeColor]
+  );
 
   const currentStock = hasVariants
     ? activeVariant?.stockQuantity ?? 0
