@@ -277,18 +277,19 @@ export function AdminProductsClient({
       const colors = colorsList
         .filter((c) => c.nameEn.trim() || c.nameAr.trim())
         .map((c) => {
-          const extraColorUrls = c.imageUrlsText
-            .split("\n")
-            .map((s) => s.trim())
-            .filter(Boolean);
-          const mergedColorImages = Array.from(
-            new Set([...(c.images || []), ...extraColorUrls])
+          const parsedColorImages = Array.from(
+            new Set(
+              c.imageUrlsText
+                .split("\n")
+                .map((s) => s.trim())
+                .filter(Boolean)
+            )
           );
           return {
             nameEn: c.nameEn.trim() || "Default",
             nameAr: c.nameAr.trim() || c.nameEn.trim() || "افتراضي",
             hex: c.hex.trim() || "#141414",
-            images: mergedColorImages,
+            images: parsedColorImages,
           };
         });
 
@@ -1066,19 +1067,21 @@ export function AdminProductsClient({
                                     const data = await res.json();
                                     if (res.ok && Array.isArray(data.urls)) {
                                       setColorsList((prev) =>
-                                        prev.map((c, idx) =>
-                                          idx === cIdx
-                                            ? {
-                                                ...c,
-                                                images: Array.from(
-                                                  new Set([...c.images, ...data.urls])
-                                                ),
-                                                imageUrlsText: Array.from(
-                                                  new Set([...c.images, ...data.urls])
-                                                ).join("\n"),
-                                              }
-                                            : c
-                                        )
+                                        prev.map((c, idx) => {
+                                          if (idx !== cIdx) return c;
+                                          const currentUrls = c.imageUrlsText
+                                            .split("\n")
+                                            .map((s) => s.trim())
+                                            .filter(Boolean);
+                                          const nextUrls = Array.from(
+                                            new Set([...currentUrls, ...data.urls])
+                                          );
+                                          return {
+                                            ...c,
+                                            images: nextUrls,
+                                            imageUrlsText: nextUrls.join("\n"),
+                                          };
+                                        })
                                       );
                                     }
                                     e.target.value = "";
@@ -1086,6 +1089,54 @@ export function AdminProductsClient({
                                 />
                               </label>
                             </div>
+                            {colorItem.imageUrlsText
+                              .split("\n")
+                              .map((s) => s.trim())
+                              .filter(Boolean).length > 0 && (
+                              <div className="flex flex-wrap gap-2">
+                                {colorItem.imageUrlsText
+                                  .split("\n")
+                                  .map((s) => s.trim())
+                                  .filter(Boolean)
+                                  .map((imgUrl, imgIdx) => (
+                                    <div
+                                      key={`${imgUrl}-${imgIdx}`}
+                                      className="relative h-14 w-14 overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-white"
+                                    >
+                                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                                      <img
+                                        src={imgUrl}
+                                        alt=""
+                                        className="h-full w-full object-cover"
+                                      />
+                                      <button
+                                        type="button"
+                                        aria-label="Remove color image"
+                                        onClick={() =>
+                                          setColorsList((prev) =>
+                                            prev.map((c, idx) => {
+                                              if (idx !== cIdx) return c;
+                                              const remaining = c.imageUrlsText
+                                                .split("\n")
+                                                .map((s) => s.trim())
+                                                .filter(Boolean)
+                                                .filter((_, i) => i !== imgIdx);
+                                              return {
+                                                ...c,
+                                                images: remaining,
+                                                imageUrlsText: remaining.join("\n"),
+                                              };
+                                            })
+                                          )
+                                        }
+                                        className="absolute top-0.5 end-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-black/75 text-white hover:bg-red-600"
+                                      >
+                                        <X className="h-2.5 w-2.5" />
+                                      </button>
+                                    </div>
+                                  ))}
+                              </div>
+                            )}
                             <TextArea
                               rows={2}
                               value={colorItem.imageUrlsText}
@@ -1093,7 +1144,14 @@ export function AdminProductsClient({
                                 setColorsList((prev) =>
                                   prev.map((c, idx) =>
                                     idx === cIdx
-                                      ? { ...c, imageUrlsText: e.target.value }
+                                      ? {
+                                          ...c,
+                                          imageUrlsText: e.target.value,
+                                          images: e.target.value
+                                            .split("\n")
+                                            .map((s) => s.trim())
+                                            .filter(Boolean),
+                                        }
                                       : c
                                   )
                                 )
