@@ -325,16 +325,12 @@ export function CheckoutFormClient({
                 </div>
                 <div className="flex justify-between text-[var(--ink-muted)]">
                   <span>{cartT("shipping")}</span>
-                  <span>
-                    {shippingFee === 0
-                      ? cartT("freeShipping")
-                      : formatPrice(shippingFee, locale, currency)}
-                  </span>
+                  <span>{cartT("shippingOnDelivery")}</span>
                 </div>
                 <Separator />
                 <div className="flex justify-between text-base font-semibold">
                   <span>{cartT("total")}</span>
-                  <span>{formatPrice(total, locale, currency)}</span>
+                  <span>{formatPrice(subtotal, locale, currency)}</span>
                 </div>
               </div>
 

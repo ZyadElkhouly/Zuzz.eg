@@ -53,6 +53,7 @@ export interface ProductDTO {
   discountPrice: number | null;
   shippingPrice: number | null;
   images: string[];
+  videos?: string[];
   category: CategoryDTO | null;
   sizes: string[];
   colors: ProductColorDTO[];

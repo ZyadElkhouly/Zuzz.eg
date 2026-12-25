@@ -40,6 +40,7 @@ export interface IProduct extends Document {
   costPrice: number;
   shippingPrice?: number | null;
   images: string[];
+  videos: string[];
   category: Types.ObjectId;
   sizes: string[];
   colors: IProductColor[];
@@ -147,6 +148,10 @@ const ProductSchema = new Schema<IProduct>(
       min: 0,
     },
     images: {
+      type: [String],
+      default: [],
+    },
+    videos: {
       type: [String],
       default: [],
     },

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, Minus, Plus, ShoppingBag, Truck } from "lucide-react";
+import { Check, Minus, Play, Plus, ShoppingBag, Truck } from "lucide-react";
 import { Button, Chip, Separator, toast } from "@heroui/react";
 import { useCart } from "@/components/providers/CartProvider";
 import {
@@ -80,6 +80,15 @@ export function ProductDetailClient({
     }
     return product.images;
   }, [activeColor, product.images]);
+
+  const galleryMedia = useMemo(() => {
+    const imgs = galleryImages.map((src) => ({ type: "image" as const, src }));
+    const vids = (product.videos || []).map((src) => ({
+      type: "video" as const,
+      src,
+    }));
+    return [...imgs, ...vids];
+  }, [galleryImages, product.videos]);
 
   const activeVariant = useMemo(() => {
     if (!hasVariants) return null;
@@ -179,9 +188,17 @@ export function ProductDetailClient({
       {/* Gallery */}
       <div className="space-y-4 lg:col-span-7">
         <div className="relative aspect-square w-full overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]">
-          {galleryImages[activeImage] ? (
+          {galleryMedia[activeImage]?.type === "video" ? (
+            <video
+              key={galleryMedia[activeImage].src}
+              src={galleryMedia[activeImage].src}
+              controls
+              playsInline
+              className="h-full w-full object-cover"
+            />
+          ) : galleryMedia[activeImage] ? (
             <Image
-              src={galleryImages[activeImage]}
+              src={galleryMedia[activeImage].src}
               alt={pickLocale(product.name, locale)}
               fill
               priority
@@ -195,26 +212,41 @@ export function ProductDetailClient({
           )}
         </div>
 
-        {galleryImages.length > 1 && (
+        {galleryMedia.length > 1 && (
           <div className="flex gap-3 overflow-x-auto pb-1">
-            {galleryImages.map((img, idx) => (
+            {galleryMedia.map((media, idx) => (
               <button
-                key={`${img}-${idx}`}
+                key={`${media.src}-${idx}`}
                 type="button"
                 onClick={() => setActiveImage(idx)}
-                className={`relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border transition-all ${
+                className={`relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-[var(--bg-subtle)] transition-all ${
                   activeImage === idx
                     ? "border-[var(--ink-primary)] ring-1 ring-[var(--ink-primary)]"
                     : "border-[var(--border-hairline)] opacity-70 hover:opacity-100"
                 }`}
               >
-                <Image
-                  src={img}
-                  alt={`${pickLocale(product.name, locale)} ${idx + 1}`}
-                  fill
-                  sizes="96px"
-                  className="object-cover"
-                />
+                {media.type === "video" ? (
+                  <>
+                    <video
+                      src={media.src}
+                      muted
+                      playsInline
+                      preload="metadata"
+                      className="h-full w-full object-cover"
+                    />
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/30 text-white">
+                      <Play className="h-5 w-5 fill-white" />
+                    </span>
+                  </>
+                ) : (
+                  <Image
+                    src={media.src}
+                    alt={`${pickLocale(product.name, locale)} ${idx + 1}`}
+                    fill
+                    sizes="96px"
+                    className="object-cover"
+                  />
+                )}
               </button>
             ))}
           </div>
@@ -443,19 +475,7 @@ export function ProductDetailClient({
 
         <div className="flex items-center gap-3 rounded-2xl border border-[var(--border-hairline)] bg-white p-4 text-xs text-[var(--ink-muted)]">
           <Truck className="h-4 w-4 shrink-0 text-[var(--ink-primary)]" />
-          <span>
-            {typeof product.shippingPrice === "number"
-              ? t("customShippingNote", {
-                  fee: formatPrice(product.shippingPrice, locale, currency),
-                })
-              : t("shippingNote", {
-                  threshold: formatPrice(
-                    freeShippingThreshold,
-                    locale,
-                    currency
-                  ),
-                })}
-          </span>
+          <span>{t("shippingNote", { threshold: "" })}</span>
         </div>
       </div>
     </div>

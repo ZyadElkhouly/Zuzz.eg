@@ -10,9 +10,12 @@ const ALLOWED_TYPES: Record<string, string> = {
   "image/webp": ".webp",
   "image/gif": ".gif",
   "image/avif": ".avif",
+  "video/mp4": ".mp4",
+  "video/quicktime": ".mov",
+  "video/webm": ".webm",
 };
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB (supports product videos)
 
 export async function POST(request: NextRequest) {
   const auth = await guardAdminApi("products:write");
@@ -52,7 +55,7 @@ export async function POST(request: NextRequest) {
 
       if (entry.size > MAX_FILE_SIZE) {
         return NextResponse.json(
-          { error: `File ${entry.name} exceeds 5MB limit` },
+          { error: `File ${entry.name} exceeds 50MB limit` },
           { status: 400 }
         );
       }

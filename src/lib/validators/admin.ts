@@ -77,6 +77,7 @@ export const adminProductSchema = z.object({
   shippingPrice: z.coerce.number().min(0).nullable().optional(),
   categoryId: z.string().trim().min(1),
   images: z.array(z.string().trim().min(1)).default([]),
+  videos: z.array(z.string().trim().min(1)).optional().default([]),
   sizes: z.array(z.string().trim().min(1)).default([]),
   colors: z
     .array(

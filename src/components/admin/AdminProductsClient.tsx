@@ -32,6 +32,7 @@ export interface AdminProductRow {
   costPrice: number;
   shippingPrice?: number | null;
   images: string[];
+  videos?: string[];
   categoryId: string;
   categoryName: { en: string; ar: string };
   sizes: string[];
@@ -112,6 +113,7 @@ export function AdminProductsClient({
   const [sizesStr, setSizesStr] = useState("S, M, L, XL");
   const [imagesList, setImagesList] = useState<string[]>([]);
   const [imageUrlsInput, setImageUrlsInput] = useState("");
+  const [videosInput, setVideosInput] = useState("");
   const [isUploading, setIsUploading] = useState(false);
   const [colorsList, setColorsList] = useState<
     Array<{
@@ -192,6 +194,7 @@ export function AdminProductsClient({
     setSizesStr("41, 42, 43, 44, 45");
     setImagesList([]);
     setImageUrlsInput("");
+    setVideosInput("");
     setColorsList([
       { nameEn: "Black", nameAr: "أسود", hex: "#141414", images: [], imageUrlsText: "" },
     ]);
@@ -222,6 +225,7 @@ export function AdminProductsClient({
     setSizesStr(p.sizes.length > 0 ? p.sizes.join(", ") : "41, 42, 43, 44, 45");
     setImagesList(p.images || []);
     setImageUrlsInput("");
+    setVideosInput((p.videos || []).join("\n"));
     setColorsList(
       p.colors.length > 0
         ? p.colors.map((c) => ({
@@ -343,6 +347,10 @@ export function AdminProductsClient({
         stockQuantity: totalVariantStock,
         sizes: parsedSizes,
         images: allImages,
+        videos: videosInput
+          .split("\n")
+          .map((s) => s.trim())
+          .filter(Boolean),
         colors,
         variants,
         customOptions: customOptions.map((g) => ({
@@ -900,6 +908,45 @@ export function AdminProductsClient({
                       value={imageUrlsInput}
                       onChange={(e) => setImageUrlsInput(e.target.value)}
                       placeholder={t("imageUrlsPlaceholder")}
+                      fullWidth
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-xs">Videos (MP4 / MOV / WebM)</Label>
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium hover:bg-black/5">
+                        <Upload className="h-3.5 w-3.5" />
+                        <span>Upload Video</span>
+                        <input
+                          type="file"
+                          accept="video/mp4,video/quicktime,video/webm"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const files = e.target.files;
+                            if (!files || files.length === 0) return;
+                            const fd = new FormData();
+                            Array.from(files).forEach((f) => fd.append("files", f));
+                            const res = await fetch("/api/admin/upload", {
+                              method: "POST",
+                              body: fd,
+                            });
+                            const data = await res.json();
+                            if (res.ok && Array.isArray(data.urls)) {
+                              setVideosInput((prev) =>
+                                [prev.trim(), ...data.urls].filter(Boolean).join("\n")
+                              );
+                            }
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+                    </div>
+                    <TextArea
+                      rows={2}
+                      value={videosInput}
+                      onChange={(e) => setVideosInput(e.target.value)}
+                      placeholder="/uploads/products/video.mp4"
                       fullWidth
                     />
                   </div>

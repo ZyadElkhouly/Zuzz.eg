@@ -215,16 +215,12 @@ export function CartDrawer({
                   </div>
                   <div className="flex justify-between text-[var(--ink-muted)]">
                     <span>{t("shipping")}</span>
-                    <span>
-                      {shippingFee === 0
-                        ? t("freeShipping")
-                        : formatPrice(shippingFee, locale, currency)}
-                    </span>
+                    <span>{t("shippingOnDelivery")}</span>
                   </div>
                   <Separator />
                   <div className="flex justify-between text-base font-semibold">
                     <span>{t("total")}</span>
-                    <span>{formatPrice(total, locale, currency)}</span>
+                    <span>{formatPrice(subtotal, locale, currency)}</span>
                   </div>
                 </div>
 

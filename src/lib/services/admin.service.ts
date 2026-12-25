@@ -579,6 +579,7 @@ export async function listAdminProducts(params: {
       costPrice: p.costPrice ?? 0,
       shippingPrice: p.shippingPrice ?? null,
       images: p.images,
+      videos: p.videos || [],
       categoryId:
         p.category && typeof p.category === "object" && "_id" in p.category
           ? (p.category._id as mongoose.Types.ObjectId).toString()
@@ -709,6 +710,7 @@ export async function createAdminProduct(
     shippingPrice: input.shippingPrice ?? null,
     category: input.categoryId,
     images: input.images,
+    videos: input.videos || [],
     sizes: computedSizes,
     colors: input.colors.map((c) => ({
       name: { en: c.nameEn, ar: c.nameAr },
@@ -780,6 +782,7 @@ export async function updateAdminProduct(
         shippingPrice: input.shippingPrice ?? null,
         category: input.categoryId,
         images: input.images,
+        videos: input.videos || [],
         sizes: computedSizes,
         colors: input.colors.map((c) => ({
           name: { en: c.nameEn, ar: c.nameAr },
