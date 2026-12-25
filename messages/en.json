@@ -1,7 +1,7 @@
 {
   "brand": {
-    "name": "ATELIER",
-    "tagline": "Contemporary Tailoring & Everyday Essentials"
+    "name": "Zuzz.eg",
+    "tagline": "Curated Sneakers & Everyday Footwear in Egypt"
   },
   "nav": {
     "home": "Home",
@@ -16,9 +16,9 @@
     "close": "Close"
   },
   "home": {
-    "heroEyebrow": "New Sneaker Drop",
+    "heroEyebrow": "Zuzz.eg — Egypt Sneaker Store",
     "heroTitle": "FIND YOUR NEXT STEP.",
-    "heroSubtitle": "Minimalist silhouettes engineered for everyday comfort, clean proportions, and effortless street style.",
+    "heroSubtitle": "Selected sneakers with verified EU sizing (41–45), fast 24–48h dispatch across Egypt, and easy size exchange.",
     "shopCollection": "Shop All Sneakers",
     "newArrivalsCta": "New Arrivals",
     "ourStory": "Our Story",
@@ -32,8 +32,8 @@
     "allSneakersEyebrow": "Complete Lineup",
     "allSneakersTitle": "All Sneakers",
     "valuesTitle": "Why Shop With Us",
-    "value1Title": "Fast Delivery",
-    "value1Desc": "Rapid nationwide shipping with real-time order tracking.",
+    "value1Title": "Fast 24–48h Dispatch",
+    "value1Desc": "Rapid shipping across Egypt with real-time order tracking.",
     "value2Title": "Easy Exchange",
     "value2Desc": "Hassle-free size exchanges so you always get the right fit.",
     "value3Title": "Secure Orders",

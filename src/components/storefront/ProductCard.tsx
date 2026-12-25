@@ -14,7 +14,7 @@ import type { Locale, ProductDTO } from "@/lib/types/storefront";
 
 export function ProductCard({
   product,
-  currency = "SAR",
+  currency = "EGP",
 }: {
   product: ProductDTO;
   currency?: string;
@@ -68,12 +68,7 @@ export function ProductCard({
 
         <Card.Content className="flex flex-1 flex-col justify-between gap-3 p-4">
           <div>
-            {product.category && (
-              <p className="text-[11px] font-medium tracking-[0.12em] text-[var(--ink-muted)] uppercase">
-                {pickLocale(product.category.name, locale)}
-              </p>
-            )}
-            <h3 className="mt-1 line-clamp-1 text-sm leading-relaxed font-semibold text-[var(--ink-primary)]">
+            <h3 className="line-clamp-1 text-sm leading-relaxed font-semibold text-[var(--ink-primary)]">
               {pickLocale(product.name, locale)}
             </h3>
           </div>

@@ -68,7 +68,7 @@ export async function Footer() {
         <div className="grid gap-10 md:grid-cols-4">
           <div className="space-y-3 md:col-span-2">
             <p className="text-base font-bold tracking-[0.2em] uppercase">
-              {settings ? pickLocale(settings.storeName, locale) : brandT("name")}
+              {brandT("name")}
             </p>
             <p className="max-w-sm text-sm leading-relaxed text-[var(--ink-muted)]">
               {footerT("aboutText")}
@@ -173,15 +173,9 @@ export async function Footer() {
 
         <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-[var(--border-hairline)] pt-6 text-xs text-[var(--ink-muted)] sm:flex-row sm:items-center">
           <p>
-            © {new Date().getFullYear()}{" "}
-            {settings ? pickLocale(settings.storeName, locale) : brandT("name")}.{" "}
-            {footerT("rights")}
+            © {new Date().getFullYear()} {brandT("name")}. {footerT("rights")}
           </p>
-          <p>
-            {settings && pickLocale(settings.tagline, locale)
-              ? pickLocale(settings.tagline, locale)
-              : brandT("tagline")}
-          </p>
+          <p>{brandT("tagline")}</p>
         </div>
       </div>
     </footer>

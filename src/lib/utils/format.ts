@@ -7,9 +7,18 @@ export function pickLocale(value: LocalizedValue, locale: Locale): string {
 export function formatPrice(
   amount: number,
   locale: Locale,
-  currencyCode = "SAR"
+  currencyCode = "EGP"
 ): string {
-  return new Intl.NumberFormat(locale === "ar" ? "ar-SA" : "en-SA", {
+  const numberLocale =
+    currencyCode === "EGP"
+      ? locale === "ar"
+        ? "ar-EG"
+        : "en-EG"
+      : locale === "ar"
+        ? "ar-SA"
+        : "en-SA";
+
+  return new Intl.NumberFormat(numberLocale, {
     style: "currency",
     currency: currencyCode,
     maximumFractionDigits: 0,

@@ -38,7 +38,6 @@ export function ShopCatalogClient({
   initialProducts,
   initialTotal,
   initialTotalPages,
-  categories,
   initialCategory = "all",
   initialQuery = "",
   initialSort = "newest",
@@ -200,7 +199,7 @@ export function ShopCatalogClient({
       >
         <div className="grid gap-4 md:grid-cols-12 md:items-end">
           {/* Prominent Search Input */}
-          <div className="space-y-1.5 md:col-span-5">
+          <div className="space-y-1.5 md:col-span-6">
             <Label className="text-xs font-medium text-[var(--ink-muted)]">
               {t("searchLabel")}
             </Label>
@@ -230,45 +229,6 @@ export function ShopCatalogClient({
                 <Search className="h-4 w-4" />
               </Button>
             </div>
-          </div>
-
-          {/* Category */}
-          <div className="space-y-1.5 md:col-span-2">
-            <Label className="text-xs font-medium text-[var(--ink-muted)]">
-              {t("categoryLabel")}
-            </Label>
-            <Select
-              selectedKey={selectedCategory}
-              onSelectionChange={(key) => {
-                if (key) {
-                  const next = String(key);
-                  setSelectedCategory(next);
-                  fetchProducts(1, { category: next });
-                }
-              }}
-              fullWidth
-            >
-              <Select.Trigger>
-                <Select.Value />
-                <Select.Indicator />
-              </Select.Trigger>
-              <Select.Popover>
-                <ListBox>
-                  <ListBox.Item id="all" textValue={t("allCategories")}>
-                    {t("allCategories")}
-                  </ListBox.Item>
-                  {categories.map((cat) => (
-                    <ListBox.Item
-                      key={cat.slug}
-                      id={cat.slug}
-                      textValue={pickLocale(cat.name, locale)}
-                    >
-                      {pickLocale(cat.name, locale)}
-                    </ListBox.Item>
-                  ))}
-                </ListBox>
-              </Select.Popover>
-            </Select>
           </div>
 
           {/* Size EU 41-45 */}
@@ -307,7 +267,7 @@ export function ShopCatalogClient({
           </div>
 
           {/* Price Range */}
-          <div className="space-y-1.5 md:col-span-3">
+          <div className="space-y-1.5 md:col-span-4">
             <Label className="text-xs font-medium text-[var(--ink-muted)]">
               {t("priceRange")}
             </Label>
