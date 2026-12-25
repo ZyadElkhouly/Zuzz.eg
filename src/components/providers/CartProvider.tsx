@@ -100,11 +100,12 @@ function optionsKey(
 }
 
 function isSameLine(
-  a: Pick<CartItem, "productId" | "size" | "color" | "selectedOptions">,
-  b: Pick<CartItem, "productId" | "size" | "color" | "selectedOptions">
+  a: Pick<CartItem, "productId" | "variantId" | "size" | "color" | "selectedOptions">,
+  b: Pick<CartItem, "productId" | "variantId" | "size" | "color" | "selectedOptions">
 ): boolean {
   return (
     a.productId === b.productId &&
+    (a.variantId || "") === (b.variantId || "") &&
     a.size === b.size &&
     a.color === b.color &&
     optionsKey(a.selectedOptions) === optionsKey(b.selectedOptions)

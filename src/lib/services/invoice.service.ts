@@ -530,6 +530,11 @@ export async function updateStoreSettingsConfig(
         taxEnabled: input.taxEnabled,
         taxRate: input.taxRate,
         taxLabel: { en: input.taxLabelEn, ar: input.taxLabelAr },
+        instagramUrl: input.instagramUrl || "",
+        facebookUrl: input.facebookUrl || "",
+        tiktokUrl: input.tiktokUrl || "",
+        whatsappUrl: input.whatsappUrl || "",
+        youtubeUrl: input.youtubeUrl || "",
       },
     }
   ).exec();

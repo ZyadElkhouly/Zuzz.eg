@@ -28,6 +28,7 @@ export const updateOrderAdminSchema = z.object({
   discount: z.coerce.number().min(0).optional(),
   adminNotes: z.string().trim().max(2000).optional(),
   historyNote: z.string().trim().max(500).optional(),
+  restockReturned: z.boolean().optional(),
 });
 
 export const adminProductCustomOptionChoiceSchema = z.object({
@@ -43,6 +44,16 @@ export const adminProductCustomOptionGroupSchema = z.object({
   nameAr: z.string().trim().min(1).max(120),
   required: z.boolean().default(false),
   choices: z.array(adminProductCustomOptionChoiceSchema).default([]),
+});
+
+export const adminProductVariantSchema = z.object({
+  id: z.string().trim().min(1),
+  sku: z.string().trim().min(1).max(80),
+  color: z.string().trim().min(1).max(80),
+  colorHex: z.string().trim().max(20).optional().default(""),
+  size: z.string().trim().min(1).max(20),
+  stockQuantity: z.coerce.number().int().min(0).default(0),
+  soldQuantity: z.coerce.number().int().min(0).default(0),
 });
 
 export const adminProductSchema = z.object({
@@ -73,9 +84,11 @@ export const adminProductSchema = z.object({
         nameEn: z.string().trim().min(1),
         nameAr: z.string().trim().min(1),
         hex: z.string().trim().min(4).max(20),
+        images: z.array(z.string().trim().min(1)).default([]),
       })
     )
     .default([]),
+  variants: z.array(adminProductVariantSchema).default([]),
   customOptions: z.array(adminProductCustomOptionGroupSchema).default([]),
   stockQuantity: z.coerce.number().int().min(0).default(0),
   isActive: z.boolean().default(true),
@@ -202,6 +215,21 @@ export const storeSettingsUpdateSchema = z.object({
   taxRate: z.coerce.number().min(0).max(100),
   taxLabelEn: z.string().trim().max(60).default("VAT"),
   taxLabelAr: z.string().trim().max(60).default("ضريبة القيمة المضافة"),
+  instagramUrl: z.string().trim().max(300).optional().default(""),
+  facebookUrl: z.string().trim().max(300).optional().default(""),
+  tiktokUrl: z.string().trim().max(300).optional().default(""),
+  whatsappUrl: z.string().trim().max(300).optional().default(""),
+  youtubeUrl: z.string().trim().max(300).optional().default(""),
+});
+
+export const adminInventoryAdjustSchema = z.object({
+  productId: z.string().trim().min(1),
+  variantId: z.string().trim().optional().default(""),
+  color: z.string().trim().optional().default(""),
+  size: z.string().trim().optional().default(""),
+  mode: z.enum(["set", "increase", "decrease"]),
+  quantity: z.coerce.number().int().min(0),
+  reason: z.string().trim().min(2).max(500),
 });
 
 export const adminUserUpdateSchema = z

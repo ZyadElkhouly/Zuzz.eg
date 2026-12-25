@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   BarChart3,
+  Boxes,
   FileText,
   Globe,
   LogOut,
@@ -63,6 +64,12 @@ export function AdminShell({ user, permissions, children }: AdminShellProps) {
       label: t("nav.products"),
       permission: "products:read",
       icon: <Package className="h-4 w-4" />,
+    },
+    {
+      href: "/admin/inventory",
+      label: t("nav.inventory"),
+      permission: "products:read",
+      icon: <Boxes className="h-4 w-4" />,
     },
     {
       href: "/admin/customers",

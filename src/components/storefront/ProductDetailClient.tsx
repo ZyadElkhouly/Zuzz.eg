@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { Check, Minus, Plus, ShoppingBag, Truck } from "lucide-react";
@@ -28,9 +28,39 @@ export function ProductDetailClient({
   const shopT = useTranslations("shop");
   const { addItem, openDrawer } = useCart();
 
-  const [activeImage, setActiveImage] = useState(0);
-  const [selectedSize, setSelectedSize] = useState(product.sizes[0] || "One Size");
+  const hasVariants = Boolean(product.variants && product.variants.length > 0);
+
   const [selectedColorIndex, setSelectedColorIndex] = useState(0);
+  const activeColor = product.colors[selectedColorIndex];
+
+  const getSizeStock = (size: string, colorIndex: number): number => {
+    if (!hasVariants) return product.stockQuantity;
+    const colorObj = product.colors[colorIndex];
+    const colorEn = colorObj?.name.en.toLowerCase() || "";
+    const colorAr = colorObj?.name.ar.toLowerCase() || "";
+    const matched = product.variants.find(
+      (v) =>
+        v.size === size &&
+        (v.color.toLowerCase() === colorEn || v.color.toLowerCase() === colorAr)
+    );
+    return matched ? matched.stockQuantity : 0;
+  };
+
+  const availableSizes = useMemo(() => {
+    if (product.sizes.length > 0) return product.sizes;
+    if (hasVariants) {
+      return Array.from(new Set(product.variants.map((v) => v.size)));
+    }
+    return ["41", "42", "43", "44", "45"];
+  }, [product.sizes, hasVariants, product.variants]);
+
+  const [selectedSize, setSelectedSize] = useState(() => {
+    if (!hasVariants) return availableSizes[0] || "One Size";
+    const firstAvailable = availableSizes.find((s) => getSizeStock(s, 0) > 0);
+    return firstAvailable || availableSizes[0] || "41";
+  });
+
+  const [activeImage, setActiveImage] = useState(0);
   const [selectedCustomChoices, setSelectedCustomChoices] = useState<
     Record<string, string>
   >(() => {
@@ -43,6 +73,45 @@ export function ProductDetailClient({
     return initial;
   });
   const [quantity, setQuantity] = useState(1);
+
+  const galleryImages = useMemo(() => {
+    if (activeColor?.images && activeColor.images.length > 0) {
+      return activeColor.images;
+    }
+    return product.images;
+  }, [activeColor, product.images]);
+
+  const activeVariant = useMemo(() => {
+    if (!hasVariants) return null;
+    const colorEn = activeColor?.name.en.toLowerCase() || "";
+    const colorAr = activeColor?.name.ar.toLowerCase() || "";
+    return (
+      product.variants.find(
+        (v) =>
+          v.size === selectedSize &&
+          (v.color.toLowerCase() === colorEn || v.color.toLowerCase() === colorAr)
+      ) || null
+    );
+  }, [hasVariants, product.variants, activeColor, selectedSize]);
+
+  const currentStock = hasVariants
+    ? activeVariant?.stockQuantity ?? 0
+    : product.stockQuantity;
+  const isOutOfStock = currentStock <= 0;
+  const displaySku = activeVariant?.sku || product.sku;
+
+  const handleSelectColor = (idx: number) => {
+    setSelectedColorIndex(idx);
+    setActiveImage(0);
+    setQuantity(1);
+    if (hasVariants) {
+      const currentSizeAvailable = getSizeStock(selectedSize, idx) > 0;
+      if (!currentSizeAvailable) {
+        const firstAvailable = availableSizes.find((s) => getSizeStock(s, idx) > 0);
+        if (firstAvailable) setSelectedSize(firstAvailable);
+      }
+    }
+  };
 
   const baseEffectivePrice = getEffectivePrice(
     product.price,
@@ -72,8 +141,6 @@ export function ProductDetailClient({
     product.price,
     product.discountPrice
   );
-  const isOutOfStock = product.stockQuantity <= 0;
-  const activeColor = product.colors[selectedColorIndex];
 
   const handleAddToBag = () => {
     if (isOutOfStock) return;
@@ -83,26 +150,27 @@ export function ProductDetailClient({
 
     const result = addItem({
       productId: product.id,
+      variantId: activeVariant?.id,
       slug: product.slug,
-      sku: product.sku,
+      sku: displaySku,
       name: product.name,
-      image: product.images[0] || "",
+      image: galleryImages[0] || product.images[0] || "",
       size: selectedSize,
       color: colorLabel,
-      colorHex: activeColor?.hex || "#141413",
+      colorHex: activeColor?.hex || "#0a0a0a",
       selectedOptions: selectedOptionsPayload,
       shippingPrice: product.shippingPrice ?? null,
       unitPrice: effectivePrice,
       originalPrice: product.price + optionsExtraPrice,
       quantity,
-      maxStock: product.stockQuantity,
+      maxStock: currentStock,
     });
 
     if (result.added) {
       toast.success(t("addedToBag"));
       openDrawer();
     } else if (result.clamped) {
-      toast.warning(t("availableStock", { count: product.stockQuantity }));
+      toast.warning(t("availableStock", { count: currentStock }));
     }
   };
 
@@ -110,27 +178,31 @@ export function ProductDetailClient({
     <div className="grid gap-10 lg:grid-cols-12 lg:gap-14">
       {/* Gallery */}
       <div className="space-y-4 lg:col-span-7">
-        <div className="relative aspect-[3/4] w-full overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-neutral-100">
-          {product.images[activeImage] && (
+        <div className="relative aspect-square w-full overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]">
+          {galleryImages[activeImage] ? (
             <Image
-              src={product.images[activeImage]}
+              src={galleryImages[activeImage]}
               alt={pickLocale(product.name, locale)}
               fill
               priority
               sizes="(max-width: 1024px) 100vw, 58vw"
               className="object-cover"
             />
+          ) : (
+            <div className="flex h-full items-center justify-center text-xs tracking-widest text-[var(--ink-muted)] uppercase">
+              SNEAKER
+            </div>
           )}
         </div>
 
-        {product.images.length > 1 && (
+        {galleryImages.length > 1 && (
           <div className="flex gap-3 overflow-x-auto pb-1">
-            {product.images.map((img, idx) => (
+            {galleryImages.map((img, idx) => (
               <button
-                key={img}
+                key={`${img}-${idx}`}
                 type="button"
                 onClick={() => setActiveImage(idx)}
-                className={`relative h-24 w-20 shrink-0 overflow-hidden rounded-xl border transition-all ${
+                className={`relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border transition-all ${
                   activeImage === idx
                     ? "border-[var(--ink-primary)] ring-1 ring-[var(--ink-primary)]"
                     : "border-[var(--border-hairline)] opacity-70 hover:opacity-100"
@@ -140,7 +212,7 @@ export function ProductDetailClient({
                   src={img}
                   alt={`${pickLocale(product.name, locale)} ${idx + 1}`}
                   fill
-                  sizes="80px"
+                  sizes="96px"
                   className="object-cover"
                 />
               </button>
@@ -158,17 +230,17 @@ export function ProductDetailClient({
                 {pickLocale(product.category.name, locale)}
               </p>
             )}
-            <span className="text-xs text-[var(--ink-muted)]">
-              {t("sku")}: {product.sku}
+            <span className="font-mono text-xs text-[var(--ink-muted)]">
+              {t("sku")}: {displaySku}
             </span>
           </div>
 
-          <h1 className="text-3xl font-semibold tracking-tight text-[var(--ink-primary)]">
+          <h1 className="text-3xl font-bold tracking-tight text-[var(--ink-primary)]">
             {pickLocale(product.name, locale)}
           </h1>
 
           <div className="flex items-center gap-3 pt-1">
-            <span className="text-2xl font-semibold">
+            <span className="text-2xl font-bold">
               {formatPrice(effectivePrice, locale, currency)}
             </span>
             {discountPercent && (
@@ -192,7 +264,7 @@ export function ProductDetailClient({
         {product.colors.length > 0 && (
           <div className="space-y-2.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+              <span className="font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
                 {t("selectColor")}
               </span>
               <span className="font-medium text-[var(--ink-primary)]">
@@ -204,9 +276,9 @@ export function ProductDetailClient({
                 const isSelected = selectedColorIndex === idx;
                 return (
                   <button
-                    key={color.hex}
+                    key={`${color.hex}-${idx}`}
                     type="button"
-                    onClick={() => setSelectedColorIndex(idx)}
+                    onClick={() => handleSelectColor(idx)}
                     aria-label={pickLocale(color.name, locale)}
                     className={`flex h-9 w-9 items-center justify-center rounded-full border transition-all ${
                       isSelected
@@ -225,14 +297,16 @@ export function ProductDetailClient({
           </div>
         )}
 
-        {/* Size Selector */}
-        {product.sizes.length > 0 && (
+        {/* Size Selector (EU 41-45 / product sizes) */}
+        {availableSizes.length > 0 && (
           <div className="space-y-2.5">
-            <span className="block text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+            <span className="block text-xs font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
               {t("selectSize")}
             </span>
             <div className="flex flex-wrap gap-2">
-              {product.sizes.map((size) => {
+              {availableSizes.map((size) => {
+                const sizeStock = getSizeStock(size, selectedColorIndex);
+                const unavailable = sizeStock <= 0;
                 const isSelected = selectedSize === size;
                 return (
                   <Button
@@ -240,10 +314,16 @@ export function ProductDetailClient({
                     type="button"
                     variant={isSelected ? "primary" : "outline"}
                     size="sm"
-                    onPress={() => setSelectedSize(size)}
-                    className="min-w-12"
+                    isDisabled={unavailable}
+                    onPress={() => {
+                      setSelectedSize(size);
+                      setQuantity(1);
+                    }}
+                    className={`min-w-14 ${
+                      unavailable ? "line-through opacity-40" : ""
+                    }`}
                   >
-                    {size}
+                    EU {size}
                   </Button>
                 );
               })}
@@ -254,7 +334,7 @@ export function ProductDetailClient({
         {/* Custom Options */}
         {(product.customOptions || []).map((group) => (
           <div key={group.id} className="space-y-2.5">
-            <span className="block text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+            <span className="block text-xs font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
               {pickLocale(group.name, locale)}
             </span>
             <div className="flex flex-wrap gap-2">
@@ -292,7 +372,7 @@ export function ProductDetailClient({
         {/* Stock & Quantity */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+            <span className="text-xs font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
               {t("quantity")}
             </span>
             {isOutOfStock ? (
@@ -302,14 +382,14 @@ export function ProductDetailClient({
             ) : (
               <Chip color="success" variant="soft" size="sm">
                 <Chip.Label>
-                  {t("availableStock", { count: product.stockQuantity })}
+                  {t("availableStock", { count: currentStock })}
                 </Chip.Label>
               </Chip>
             )}
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="inline-flex h-11 items-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-1">
+            <div className="inline-flex h-11 items-center rounded-full border border-[var(--border-hairline)] bg-white px-1">
               <Button
                 isIconOnly
                 variant="ghost"
@@ -326,9 +406,9 @@ export function ProductDetailClient({
                 isIconOnly
                 variant="ghost"
                 size="sm"
-                isDisabled={isOutOfStock || quantity >= product.stockQuantity}
+                isDisabled={isOutOfStock || quantity >= currentStock}
                 onPress={() =>
-                  setQuantity((q) => Math.min(product.stockQuantity, q + 1))
+                  setQuantity((q) => Math.min(currentStock, q + 1))
                 }
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -353,7 +433,7 @@ export function ProductDetailClient({
 
         {/* Description */}
         <div className="space-y-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+          <h2 className="text-xs font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
             {t("description")}
           </h2>
           <p className="text-sm leading-relaxed text-[var(--ink-primary)]">
@@ -361,7 +441,7 @@ export function ProductDetailClient({
           </p>
         </div>
 
-        <div className="flex items-center gap-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 text-xs text-[var(--ink-muted)]">
+        <div className="flex items-center gap-3 rounded-2xl border border-[var(--border-hairline)] bg-white p-4 text-xs text-[var(--ink-muted)]">
           <Truck className="h-4 w-4 shrink-0 text-[var(--ink-primary)]" />
           <span>
             {typeof product.shippingPrice === "number"

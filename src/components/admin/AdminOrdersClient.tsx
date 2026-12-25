@@ -14,6 +14,7 @@ import {
   ListBox,
   Select,
   Separator,
+  Switch,
   TextArea,
   toast,
 } from "@heroui/react";
@@ -120,6 +121,7 @@ export function AdminOrdersClient({
   const [editShippingCost, setEditShippingCost] = useState("0");
   const [editAdminNotes, setEditAdminNotes] = useState("");
   const [historyNote, setHistoryNote] = useState("");
+  const [restockReturned, setRestockReturned] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   const fetchOrders = useCallback(
@@ -164,6 +166,7 @@ export function AdminOrdersClient({
     setEditShippingCost(String(order.shippingCost ?? 0));
     setEditAdminNotes(order.adminNotes ?? "");
     setHistoryNote("");
+    setRestockReturned(false);
   };
 
   const handleSaveOrder = async () => {
@@ -183,6 +186,7 @@ export function AdminOrdersClient({
             shippingCost: Number(editShippingCost || 0),
             adminNotes: editAdminNotes,
             historyNote: historyNote.trim() || undefined,
+            restockReturned: editStatus === "returned" ? restockReturned : undefined,
           }),
         }
       );
@@ -606,6 +610,20 @@ export function AdminOrdersClient({
                         fullWidth
                       />
                     </div>
+
+                    {editStatus === "returned" && (
+                      <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3">
+                        <Switch
+                          isSelected={restockReturned}
+                          onChange={setRestockReturned}
+                          size="sm"
+                        >
+                          <span className="text-xs font-medium">
+                            {t("restockReturned")}
+                          </span>
+                        </Switch>
+                      </div>
+                    )}
 
                     <Separator />
 

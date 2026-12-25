@@ -38,6 +38,7 @@ export interface IOrderItemSelectedOption {
 
 export interface IOrderItem {
   product: Types.ObjectId;
+  variantId?: string;
   sku: string;
   slug: string;
   name: LocalizedText;
@@ -77,6 +78,7 @@ export interface IOrder extends Document {
   deliveryStatus: DeliveryStatus;
   paymentMethod: OrderPaymentMethod;
   adminNotes?: string;
+  stockRestored?: boolean;
   idempotencyKey?: string;
   history: IOrderHistoryEntry[];
   whatsappPrepared: boolean;
@@ -117,6 +119,7 @@ const OrderItemSchema = new Schema<IOrderItem>(
       ref: "Product",
       required: true,
     },
+    variantId: { type: String, trim: true, default: "" },
     sku: { type: String, required: true, trim: true },
     slug: { type: String, required: true, trim: true },
     name: {
@@ -244,6 +247,10 @@ const OrderSchema = new Schema<IOrder>(
       type: String,
       default: "",
       maxlength: 2000,
+    },
+    stockRestored: {
+      type: Boolean,
+      default: false,
     },
     idempotencyKey: {
       type: String,

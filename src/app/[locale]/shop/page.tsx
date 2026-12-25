@@ -28,18 +28,35 @@ export async function generateMetadata({
 export default async function ShopPage({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string; q?: string }>;
+  searchParams: Promise<{
+    category?: string;
+    q?: string;
+    sort?: string;
+    size?: string;
+    color?: string;
+    inStock?: string;
+  }>;
 }) {
   const sp = await searchParams;
   const initialCategory = sp.category || "all";
+  const initialQuery = sp.q || "";
+  const initialSize = sp.size || "all";
+  const initialColor = sp.color || "all";
+  const initialInStock = sp.inStock === "true";
+  const initialSort =
+    sp.sort === "featured" || sp.sort === "price-asc" || sp.sort === "price-desc"
+      ? sp.sort
+      : "newest";
 
   const [categories, initialData, settings] = await Promise.all([
     getActiveCategories().catch(() => []),
     getProducts({
       category: initialCategory,
-      q: sp.q,
-      sort: "newest",
-      inStock: false,
+      q: initialQuery || undefined,
+      size: initialSize !== "all" ? initialSize : undefined,
+      color: initialColor !== "all" ? initialColor : undefined,
+      sort: initialSort,
+      inStock: initialInStock,
       page: 1,
       limit: 12,
     }).catch(() => ({
@@ -59,6 +76,11 @@ export default async function ShopPage({
       initialTotalPages={initialData.totalPages}
       categories={categories}
       initialCategory={initialCategory}
+      initialQuery={initialQuery}
+      initialSort={initialSort}
+      initialSize={initialSize}
+      initialColor={initialColor}
+      initialInStock={initialInStock}
       currency={settings.currency}
     />
   );

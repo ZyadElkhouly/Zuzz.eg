@@ -9,7 +9,13 @@ export {
   ProductModel,
   type IProduct,
   type IProductColor,
+  type IProductVariant,
 } from "./Product";
+export {
+  StockMovementModel,
+  type IStockMovement,
+  type StockMovementType,
+} from "./StockMovement";
 export {
   OrderModel,
   type IOrder,

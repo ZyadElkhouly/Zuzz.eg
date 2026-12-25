@@ -3,6 +3,8 @@ import { z } from "zod";
 export const productFilterSchema = z.object({
   q: z.string().trim().max(100).optional(),
   category: z.string().trim().max(80).optional(),
+  size: z.string().trim().max(20).optional(),
+  color: z.string().trim().max(40).optional(),
   minPrice: z.coerce.number().min(0).optional(),
   maxPrice: z.coerce.number().min(0).optional(),
   inStock: z

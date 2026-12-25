@@ -112,6 +112,7 @@ export function CheckoutFormClient({
       idempotencyKey: getOrCreateIdempotencyKey(),
       items: items.map((i) => ({
         productId: i.productId,
+        variantId: i.variantId,
         size: i.size,
         color: i.color,
         selectedOptions: (i.selectedOptions || []).map((o) => ({

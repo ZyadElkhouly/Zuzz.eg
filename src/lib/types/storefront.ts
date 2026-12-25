@@ -17,6 +17,17 @@ export interface CategoryDTO {
 export interface ProductColorDTO {
   name: LocalizedValue;
   hex: string;
+  images?: string[];
+}
+
+export interface ProductVariantDTO {
+  id: string;
+  sku: string;
+  color: string;
+  colorHex?: string;
+  size: string;
+  stockQuantity: number;
+  soldQuantity: number;
 }
 
 export interface ProductCustomOptionChoiceDTO {
@@ -45,6 +56,7 @@ export interface ProductDTO {
   category: CategoryDTO | null;
   sizes: string[];
   colors: ProductColorDTO[];
+  variants: ProductVariantDTO[];
   customOptions: ProductCustomOptionGroupDTO[];
   stockQuantity: number;
   isActive: boolean;
@@ -72,6 +84,10 @@ export interface StoreSettingsDTO {
   supportPhone: string;
   address: LocalizedValue;
   instagramUrl?: string;
+  facebookUrl?: string;
+  tiktokUrl?: string;
+  whatsappUrl?: string;
+  youtubeUrl?: string;
 }
 
 export interface CartSelectedOption {
@@ -84,6 +100,7 @@ export interface CartSelectedOption {
 
 export interface CartItem {
   productId: string;
+  variantId?: string;
   slug: string;
   sku: string;
   name: LocalizedValue;

@@ -33,20 +33,20 @@ export function ProductCard({
     <Link href={`/products/${product.slug}`} className="group block h-full">
       <Card
         variant="default"
-        className="h-full overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] transition-shadow duration-200 group-hover:shadow-md"
+        className="h-full overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-white transition-all duration-200 group-hover:border-black/30 group-hover:shadow-sm"
       >
-        <div className="relative aspect-[3/4] w-full overflow-hidden bg-neutral-100">
+        <div className="relative aspect-square w-full overflow-hidden bg-[var(--bg-subtle)]">
           {product.images[0] ? (
             <Image
               src={product.images[0]}
               alt={pickLocale(product.name, locale)}
               fill
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-              className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
             />
           ) : (
-            <div className="flex h-full items-center justify-center text-xs text-[var(--ink-muted)]">
-              ATELIER
+            <div className="flex h-full items-center justify-center text-xs tracking-widest text-[var(--ink-muted)] uppercase">
+              SNEAKER
             </div>
           )}
 
@@ -92,7 +92,7 @@ export function ProductCard({
 
             {product.colors.length > 0 && (
               <div className="flex items-center gap-1">
-                {product.colors.slice(0, 3).map((color) => (
+                {product.colors.slice(0, 4).map((color) => (
                   <span
                     key={color.hex}
                     title={pickLocale(color.name, locale)}
@@ -103,6 +103,10 @@ export function ProductCard({
               </div>
             )}
           </div>
+
+          <span className="text-xs font-medium text-[var(--ink-muted)] transition-colors group-hover:text-[var(--ink-primary)]">
+            {t("quickView")}
+          </span>
         </Card.Content>
       </Card>
     </Link>

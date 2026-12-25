@@ -4,6 +4,17 @@ import type { LocalizedText } from "./Category";
 export interface IProductColor {
   name: LocalizedText;
   hex: string;
+  images?: string[];
+}
+
+export interface IProductVariant {
+  id: string;
+  sku: string;
+  color: string;
+  colorHex?: string;
+  size: string;
+  stockQuantity: number;
+  soldQuantity: number;
 }
 
 export interface IProductCustomOptionChoice {
@@ -32,6 +43,7 @@ export interface IProduct extends Document {
   category: Types.ObjectId;
   sizes: string[];
   colors: IProductColor[];
+  variants: IProductVariant[];
   customOptions: IProductCustomOptionGroup[];
   stockQuantity: number;
   isActive: boolean;
@@ -53,6 +65,20 @@ const ProductColorSchema = new Schema<IProductColor>(
   {
     name: { type: LocalizedRequiredSchema, required: true },
     hex: { type: String, required: true, trim: true },
+    images: { type: [String], default: [] },
+  },
+  { _id: false }
+);
+
+const ProductVariantSchema = new Schema<IProductVariant>(
+  {
+    id: { type: String, required: true, trim: true },
+    sku: { type: String, required: true, trim: true, uppercase: true },
+    color: { type: String, required: true, trim: true },
+    colorHex: { type: String, trim: true, default: "" },
+    size: { type: String, required: true, trim: true },
+    stockQuantity: { type: Number, required: true, min: 0, default: 0 },
+    soldQuantity: { type: Number, required: true, min: 0, default: 0 },
   },
   { _id: false }
 );
@@ -138,6 +164,10 @@ const ProductSchema = new Schema<IProduct>(
       type: [ProductColorSchema],
       default: [],
     },
+    variants: {
+      type: [ProductVariantSchema],
+      default: [],
+    },
     customOptions: {
       type: [ProductCustomOptionGroupSchema],
       default: [],
@@ -172,6 +202,7 @@ const ProductSchema = new Schema<IProduct>(
 ProductSchema.index({ isActive: 1, category: 1, price: 1 });
 ProductSchema.index({ isActive: 1, stockQuantity: 1 });
 ProductSchema.index({ isActive: 1, createdAt: -1 });
+ProductSchema.index({ "variants.sku": 1 });
 ProductSchema.index({
   "name.en": "text",
   "name.ar": "text",

@@ -9,6 +9,7 @@ export const orderItemSelectedOptionInputSchema = z.object({
 
 export const orderItemInputSchema = z.object({
   productId: z.string().trim().min(1, "validation.productRequired"),
+  variantId: z.string().trim().optional(),
   size: z.string().trim().min(1, "validation.sizeRequired").max(30),
   color: z.string().trim().min(1, "validation.colorRequired").max(60),
   selectedOptions: z.array(orderItemSelectedOptionInputSchema).optional().default([]),

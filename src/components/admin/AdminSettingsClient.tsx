@@ -65,6 +65,19 @@ export function AdminSettingsClient({
   const [taxRate, setTaxRate] = useState(String(initialSettings.taxRate));
   const [taxLabelEn, setTaxLabelEn] = useState(initialSettings.taxLabel.en);
   const [taxLabelAr, setTaxLabelAr] = useState(initialSettings.taxLabel.ar);
+  const [instagramUrl, setInstagramUrl] = useState(
+    initialSettings.instagramUrl || ""
+  );
+  const [facebookUrl, setFacebookUrl] = useState(
+    initialSettings.facebookUrl || ""
+  );
+  const [tiktokUrl, setTiktokUrl] = useState(initialSettings.tiktokUrl || "");
+  const [whatsappUrl, setWhatsappUrl] = useState(
+    initialSettings.whatsappUrl || ""
+  );
+  const [youtubeUrl, setYoutubeUrl] = useState(
+    initialSettings.youtubeUrl || ""
+  );
   const [isSaving, setIsSaving] = useState(false);
 
   const handleSave = async (e: React.FormEvent) => {
@@ -98,6 +111,11 @@ export function AdminSettingsClient({
           taxRate: Number(taxRate),
           taxLabelEn,
           taxLabelAr,
+          instagramUrl,
+          facebookUrl,
+          tiktokUrl,
+          whatsappUrl,
+          youtubeUrl,
         }),
       });
       if (!res.ok) throw new Error("Failed");
@@ -351,6 +369,64 @@ export function AdminSettingsClient({
                 <Input
                   value={taxLabelAr}
                   onChange={(e) => setTaxLabelAr(e.target.value)}
+                  fullWidth
+                />
+              </div>
+            </div>
+          </Card.Content>
+        </Card>
+
+        <Card className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
+          <Card.Content className="space-y-4">
+            <p className="text-sm font-semibold">{t("socialMediaTitle")}</p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label className="text-xs">Instagram URL</Label>
+                <Input
+                  type="url"
+                  value={instagramUrl}
+                  onChange={(e) => setInstagramUrl(e.target.value)}
+                  placeholder="https://instagram.com/..."
+                  fullWidth
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Facebook URL</Label>
+                <Input
+                  type="url"
+                  value={facebookUrl}
+                  onChange={(e) => setFacebookUrl(e.target.value)}
+                  placeholder="https://facebook.com/..."
+                  fullWidth
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">TikTok URL</Label>
+                <Input
+                  type="url"
+                  value={tiktokUrl}
+                  onChange={(e) => setTiktokUrl(e.target.value)}
+                  placeholder="https://tiktok.com/@..."
+                  fullWidth
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">WhatsApp URL</Label>
+                <Input
+                  type="url"
+                  value={whatsappUrl}
+                  onChange={(e) => setWhatsappUrl(e.target.value)}
+                  placeholder="https://wa.me/..."
+                  fullWidth
+                />
+              </div>
+              <div className="space-y-1 sm:col-span-2">
+                <Label className="text-xs">YouTube URL</Label>
+                <Input
+                  type="url"
+                  value={youtubeUrl}
+                  onChange={(e) => setYoutubeUrl(e.target.value)}
+                  placeholder="https://youtube.com/@..."
                   fullWidth
                 />
               </div>

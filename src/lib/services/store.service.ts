@@ -7,6 +7,7 @@ import {
   InvoiceModel,
   OrderModel,
   ProductModel,
+  StockMovementModel,
   StoreSettingsModel,
   UserModel,
   getNextSequence,
@@ -99,6 +100,16 @@ function mapProduct(
     colors: prod.colors.map((c) => ({
       name: { en: c.name.en, ar: c.name.ar },
       hex: c.hex,
+      images: c.images || [],
+    })),
+    variants: (prod.variants || []).map((v) => ({
+      id: v.id,
+      sku: v.sku,
+      color: v.color,
+      colorHex: v.colorHex || "",
+      size: v.size,
+      stockQuantity: v.stockQuantity ?? 0,
+      soldQuantity: v.soldQuantity ?? 0,
     })),
     customOptions: (prod.customOptions || []).map((g) => ({
       id: g.id,
@@ -473,7 +484,11 @@ export async function getStoreSettings(): Promise<StoreSettingsDTO> {
     supportEmail: s.supportEmail,
     supportPhone: s.supportPhone,
     address: s.address,
-    instagramUrl: s.instagramUrl,
+    instagramUrl: s.instagramUrl || "",
+    facebookUrl: ("facebookUrl" in s ? s.facebookUrl : "") || "",
+    tiktokUrl: ("tiktokUrl" in s ? s.tiktokUrl : "") || "",
+    whatsappUrl: ("whatsappUrl" in s ? s.whatsappUrl : "") || "",
+    youtubeUrl: ("youtubeUrl" in s ? s.youtubeUrl : "") || "",
   };
 }
 
@@ -548,6 +563,25 @@ export async function getProducts(filters: ProductFilterInput): Promise<{
 
   if (filters.inStock) {
     query.stockQuantity = { $gt: 0 };
+  }
+
+  if (filters.size && filters.size !== "all") {
+    query.sizes = filters.size;
+  }
+
+  if (filters.color && filters.color !== "all") {
+    const escapedColor = filters.color.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const colorRegex = new RegExp(`^${escapedColor}$`, "i");
+    query.$and = [
+      ...(Array.isArray(query.$and) ? (query.$and as Record<string, unknown>[]) : []),
+      {
+        $or: [
+          { "colors.name.en": colorRegex },
+          { "colors.name.ar": colorRegex },
+          { "colors.hex": colorRegex },
+        ],
+      },
+    ];
   }
 
   let sortObj: Record<string, 1 | -1> = { createdAt: -1 };
@@ -639,7 +673,17 @@ export async function createGuestOrder(
     }
   }
 
-  const decremented: Array<{ productId: string; quantity: number }> = [];
+  const decremented: Array<{
+    productId: string;
+    variantId?: string;
+    quantity: number;
+    sku: string;
+    color: string;
+    size: string;
+    previousQuantity: number;
+    newQuantity: number;
+    productName: { en: string; ar: string };
+  }> = [];
 
   try {
     const orderItems = [];
@@ -651,21 +695,105 @@ export async function createGuestOrder(
         throw new Error(`INVALID_PRODUCT:${item.productId}`);
       }
 
-      const product = await ProductModel.findOneAndUpdate(
-        {
-          _id: item.productId,
-          isActive: true,
-          stockQuantity: { $gte: item.quantity },
-        },
-        { $inc: { stockQuantity: -item.quantity } },
-        { returnDocument: "after" }
-      ).exec();
+      const existingProd = await ProductModel.findOne({
+        _id: item.productId,
+        isActive: true,
+        isArchived: { $ne: true },
+      }).lean();
 
-      if (!product) {
+      if (!existingProd) {
         throw new Error(`OUT_OF_STOCK:${item.productId}`);
       }
 
-      decremented.push({ productId: item.productId, quantity: item.quantity });
+      let product;
+      let resolvedSku = existingProd.sku;
+      let resolvedVariantId = "";
+      let resolvedImage = existingProd.images[0] || "";
+      let prevQty = existingProd.stockQuantity;
+      let nextQty = existingProd.stockQuantity - item.quantity;
+
+      if (existingProd.variants && existingProd.variants.length > 0) {
+        const matchedColorObj = existingProd.colors.find(
+          (c) =>
+            c.name.en.toLowerCase() === item.color.toLowerCase() ||
+            c.name.ar.toLowerCase() === item.color.toLowerCase()
+        );
+        const canonicalColor = matchedColorObj
+          ? matchedColorObj.name.en
+          : item.color;
+
+        const targetVariant = existingProd.variants.find((v) => {
+          if (item.variantId && v.id === item.variantId) return true;
+          return (
+            v.size === item.size &&
+            (v.color.toLowerCase() === canonicalColor.toLowerCase() ||
+              v.color.toLowerCase() === item.color.toLowerCase())
+          );
+        });
+
+        if (!targetVariant || targetVariant.stockQuantity < item.quantity) {
+          throw new Error(`OUT_OF_STOCK:${item.productId}`);
+        }
+
+        product = await ProductModel.findOneAndUpdate(
+          {
+            _id: item.productId,
+            isActive: true,
+            variants: {
+              $elemMatch: {
+                id: targetVariant.id,
+                stockQuantity: { $gte: item.quantity },
+              },
+            },
+          },
+          {
+            $inc: {
+              "variants.$.stockQuantity": -item.quantity,
+              "variants.$.soldQuantity": item.quantity,
+              stockQuantity: -item.quantity,
+            },
+          },
+          { returnDocument: "after" }
+        ).exec();
+
+        if (!product) {
+          throw new Error(`OUT_OF_STOCK:${item.productId}`);
+        }
+
+        resolvedSku = targetVariant.sku;
+        resolvedVariantId = targetVariant.id;
+        prevQty = targetVariant.stockQuantity;
+        nextQty = targetVariant.stockQuantity - item.quantity;
+        if (matchedColorObj?.images && matchedColorObj.images[0]) {
+          resolvedImage = matchedColorObj.images[0];
+        }
+      } else {
+        product = await ProductModel.findOneAndUpdate(
+          {
+            _id: item.productId,
+            isActive: true,
+            stockQuantity: { $gte: item.quantity },
+          },
+          { $inc: { stockQuantity: -item.quantity } },
+          { returnDocument: "after" }
+        ).exec();
+
+        if (!product) {
+          throw new Error(`OUT_OF_STOCK:${item.productId}`);
+        }
+      }
+
+      decremented.push({
+        productId: item.productId,
+        variantId: resolvedVariantId || undefined,
+        quantity: item.quantity,
+        sku: resolvedSku,
+        color: item.color,
+        size: item.size,
+        previousQuantity: prevQty,
+        newQuantity: nextQty,
+        productName: { en: product.name.en, ar: product.name.ar },
+      });
 
       if (typeof product.shippingPrice === "number" && product.shippingPrice >= 0) {
         customShippingPrices.push(product.shippingPrice);
@@ -710,10 +838,11 @@ export async function createGuestOrder(
 
       orderItems.push({
         product: product._id,
-        sku: product.sku,
+        variantId: resolvedVariantId,
+        sku: resolvedSku,
         slug: product.slug,
         name: { en: product.name.en, ar: product.name.ar },
-        image: product.images[0] || "",
+        image: resolvedImage,
         size: item.size,
         color: item.color,
         selectedOptions: verifiedOptions,
@@ -869,6 +998,25 @@ export async function createGuestOrder(
       locale: input.locale,
     });
 
+    if (decremented.length > 0) {
+      await StockMovementModel.insertMany(
+        decremented.map((d) => ({
+          product: d.productId,
+          productName: d.productName,
+          variantId: d.variantId || "",
+          sku: d.sku,
+          color: d.color,
+          size: d.size,
+          type: "order_deduction",
+          previousQuantity: d.previousQuantity,
+          newQuantity: d.newQuantity,
+          delta: -d.quantity,
+          reason: `Order ${orderNumber} placed`,
+          orderNumber,
+        }))
+      );
+    }
+
     await InvoiceModel.create({
       invoiceNumber,
       slug: invoiceSlug,
@@ -965,10 +1113,21 @@ export async function createGuestOrder(
     // Compensating rollback if stock was decremented before a failure
     await Promise.all(
       decremented.map((d) =>
-        ProductModel.updateOne(
-          { _id: d.productId },
-          { $inc: { stockQuantity: d.quantity } }
-        )
+        d.variantId
+          ? ProductModel.updateOne(
+              { _id: d.productId, "variants.id": d.variantId },
+              {
+                $inc: {
+                  "variants.$.stockQuantity": d.quantity,
+                  "variants.$.soldQuantity": -d.quantity,
+                  stockQuantity: d.quantity,
+                },
+              }
+            )
+          : ProductModel.updateOne(
+              { _id: d.productId },
+              { $inc: { stockQuantity: d.quantity } }
+            )
       )
     );
     throw error;

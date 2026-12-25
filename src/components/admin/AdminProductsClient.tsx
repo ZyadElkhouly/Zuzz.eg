@@ -35,7 +35,16 @@ export interface AdminProductRow {
   categoryId: string;
   categoryName: { en: string; ar: string };
   sizes: string[];
-  colors: Array<{ name: { en: string; ar: string }; hex: string }>;
+  colors: Array<{ name: { en: string; ar: string }; hex: string; images?: string[] }>;
+  variants?: Array<{
+    id: string;
+    sku: string;
+    color: string;
+    colorHex?: string;
+    size: string;
+    stockQuantity: number;
+    soldQuantity?: number;
+  }>;
   customOptions?: Array<{
     id: string;
     name: { en: string; ar: string };
@@ -104,7 +113,18 @@ export function AdminProductsClient({
   const [imagesList, setImagesList] = useState<string[]>([]);
   const [imageUrlsInput, setImageUrlsInput] = useState("");
   const [isUploading, setIsUploading] = useState(false);
-  const [colorsStr, setColorsStr] = useState("Black | أسود | #141414");
+  const [colorsList, setColorsList] = useState<
+    Array<{
+      nameEn: string;
+      nameAr: string;
+      hex: string;
+      images: string[];
+      imageUrlsText: string;
+    }>
+  >([{ nameEn: "Black", nameAr: "أسود", hex: "#141414", images: [], imageUrlsText: "" }]);
+  const [variantStockMap, setVariantStockMap] = useState<
+    Record<string, { id: string; sku: string; stockQuantity: string; soldQuantity: number }>
+  >({});
   const [customOptions, setCustomOptions] = useState<
     Array<{
       id: string;
@@ -169,10 +189,13 @@ export function AdminProductsClient({
     setCostPrice("0");
     setShippingPrice("");
     setStockQuantity("10");
-    setSizesStr("S, M, L, XL");
+    setSizesStr("41, 42, 43, 44, 45");
     setImagesList([]);
     setImageUrlsInput("");
-    setColorsStr("Black | أسود | #141414");
+    setColorsList([
+      { nameEn: "Black", nameAr: "أسود", hex: "#141414", images: [], imageUrlsText: "" },
+    ]);
+    setVariantStockMap({});
     setCustomOptions([]);
     setIsActive(true);
     setIsFeatured(false);
@@ -196,12 +219,34 @@ export function AdminProductsClient({
       typeof p.shippingPrice === "number" ? String(p.shippingPrice) : ""
     );
     setStockQuantity(String(p.stockQuantity));
-    setSizesStr(p.sizes.join(", "));
+    setSizesStr(p.sizes.length > 0 ? p.sizes.join(", ") : "41, 42, 43, 44, 45");
     setImagesList(p.images || []);
     setImageUrlsInput("");
-    setColorsStr(
-      p.colors.map((c) => `${c.name.en} | ${c.name.ar} | ${c.hex}`).join("\n")
+    setColorsList(
+      p.colors.length > 0
+        ? p.colors.map((c) => ({
+            nameEn: c.name.en,
+            nameAr: c.name.ar,
+            hex: c.hex,
+            images: c.images || [],
+            imageUrlsText: (c.images || []).join("\n"),
+          }))
+        : [{ nameEn: "Black", nameAr: "أسود", hex: "#141414", images: [], imageUrlsText: "" }]
     );
+    const vMap: Record<
+      string,
+      { id: string; sku: string; stockQuantity: string; soldQuantity: number }
+    > = {};
+    for (const v of p.variants || []) {
+      const key = `${v.color.toLowerCase()}__${v.size}`;
+      vMap[key] = {
+        id: v.id,
+        sku: v.sku,
+        stockQuantity: String(v.stockQuantity ?? 0),
+        soldQuantity: v.soldQuantity ?? 0,
+      };
+    }
+    setVariantStockMap(vMap);
     setCustomOptions(
       (p.customOptions || []).map((g) => ({
         id: g.id,
@@ -225,18 +270,57 @@ export function AdminProductsClient({
     e.preventDefault();
     setIsSaving(true);
     try {
-      const colors = colorsStr
-        .split("\n")
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .map((line) => {
-          const [cEn, cAr, hex] = line.split("|").map((s) => s.trim());
+      const colors = colorsList
+        .filter((c) => c.nameEn.trim() || c.nameAr.trim())
+        .map((c) => {
+          const extraColorUrls = c.imageUrlsText
+            .split("\n")
+            .map((s) => s.trim())
+            .filter(Boolean);
+          const mergedColorImages = Array.from(
+            new Set([...(c.images || []), ...extraColorUrls])
+          );
           return {
-            nameEn: cEn || "Default",
-            nameAr: cAr || cEn || "افتراضي",
-            hex: hex || "#141414",
+            nameEn: c.nameEn.trim() || "Default",
+            nameAr: c.nameAr.trim() || c.nameEn.trim() || "افتراضي",
+            hex: c.hex.trim() || "#141414",
+            images: mergedColorImages,
           };
         });
+
+      const parsedSizes = sizesStr
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      const baseSkuPrefix = (sku.trim() || slug.trim() || "SNK")
+        .toUpperCase()
+        .replace(/[^A-Z0-9-]/g, "");
+
+      const variants = colors.flatMap((c) =>
+        parsedSizes.map((sz) => {
+          const key = `${c.nameEn.toLowerCase()}__${sz}`;
+          const existing = variantStockMap[key];
+          const colorSlug = c.nameEn
+            .toUpperCase()
+            .replace(/[^A-Z0-9]+/g, "")
+            .slice(0, 6) || "CLR";
+          return {
+            id: existing?.id || `${colorSlug.toLowerCase()}-${sz}`,
+            sku: existing?.sku || `${baseSkuPrefix}-${colorSlug}-${sz}`,
+            color: c.nameEn,
+            colorHex: c.hex,
+            size: sz,
+            stockQuantity: Number(existing?.stockQuantity ?? stockQuantity ?? 0),
+            soldQuantity: existing?.soldQuantity ?? 0,
+          };
+        })
+      );
+
+      const totalVariantStock =
+        variants.length > 0
+          ? variants.reduce((sum, v) => sum + v.stockQuantity, 0)
+          : Number(stockQuantity || 0);
 
       const extraUrls = imageUrlsInput
         .split("\n")
@@ -256,13 +340,11 @@ export function AdminProductsClient({
         discountPrice: discountPrice ? Number(discountPrice) : null,
         costPrice: Number(costPrice || 0),
         shippingPrice: shippingPrice.trim() ? Number(shippingPrice) : null,
-        stockQuantity: Number(stockQuantity || 0),
-        sizes: sizesStr
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean),
+        stockQuantity: totalVariantStock,
+        sizes: parsedSizes,
         images: allImages,
         colors,
+        variants,
         customOptions: customOptions.map((g) => ({
           id: g.id,
           nameEn: g.nameEn.trim() || "Option",
@@ -822,14 +904,208 @@ export function AdminProductsClient({
                     />
                   </div>
 
-                  <div className="space-y-1">
-                    <Label className="text-xs">{t("colors")}</Label>
-                    <TextArea
-                      rows={2}
-                      value={colorsStr}
-                      onChange={(e) => setColorsStr(e.target.value)}
-                      fullWidth
-                    />
+                  <div className="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-xs font-semibold">
+                        {t("colorsAndVariants")}
+                      </Label>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onPress={() =>
+                          setColorsList((prev) => [
+                            ...prev,
+                            {
+                              nameEn: "",
+                              nameAr: "",
+                              hex: "#141414",
+                              images: [],
+                              imageUrlsText: "",
+                            },
+                          ])
+                        }
+                      >
+                        + {t("addColor")}
+                      </Button>
+                    </div>
+
+                    {colorsList.map((colorItem, cIdx) => {
+                      const activeSizes = sizesStr
+                        .split(",")
+                        .map((s) => s.trim())
+                        .filter(Boolean);
+                      return (
+                        <div
+                          key={cIdx}
+                          className="space-y-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3"
+                        >
+                          <div className="grid gap-2 sm:grid-cols-4">
+                            <Input
+                              value={colorItem.nameEn}
+                              onChange={(e) =>
+                                setColorsList((prev) =>
+                                  prev.map((c, idx) =>
+                                    idx === cIdx ? { ...c, nameEn: e.target.value } : c
+                                  )
+                                )
+                              }
+                              placeholder="Color (EN) e.g. Black"
+                              fullWidth
+                            />
+                            <Input
+                              value={colorItem.nameAr}
+                              onChange={(e) =>
+                                setColorsList((prev) =>
+                                  prev.map((c, idx) =>
+                                    idx === cIdx ? { ...c, nameAr: e.target.value } : c
+                                  )
+                                )
+                              }
+                              placeholder="اللون (AR) مثال: أسود"
+                              fullWidth
+                            />
+                            <Input
+                              value={colorItem.hex}
+                              onChange={(e) =>
+                                setColorsList((prev) =>
+                                  prev.map((c, idx) =>
+                                    idx === cIdx ? { ...c, hex: e.target.value } : c
+                                  )
+                                )
+                              }
+                              placeholder="#141414"
+                              fullWidth
+                            />
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              className="text-red-600"
+                              isDisabled={colorsList.length <= 1}
+                              onPress={() =>
+                                setColorsList((prev) =>
+                                  prev.filter((_, idx) => idx !== cIdx)
+                                )
+                              }
+                            >
+                              {commonT("cancel")}
+                            </Button>
+                          </div>
+
+                          {/* Color-specific images */}
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between">
+                              <Label className="text-[11px] text-[var(--ink-muted)]">
+                                {t("colorImages")}
+                              </Label>
+                              <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-white px-2.5 py-1 text-[11px] font-medium hover:bg-black/5">
+                                <Upload className="h-3 w-3" />
+                                <span>{t("uploadImages")}</span>
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  multiple
+                                  className="hidden"
+                                  onChange={async (e) => {
+                                    const files = e.target.files;
+                                    if (!files || files.length === 0) return;
+                                    const fd = new FormData();
+                                    Array.from(files).forEach((f) => fd.append("files", f));
+                                    const res = await fetch("/api/admin/upload", {
+                                      method: "POST",
+                                      body: fd,
+                                    });
+                                    const data = await res.json();
+                                    if (res.ok && Array.isArray(data.urls)) {
+                                      setColorsList((prev) =>
+                                        prev.map((c, idx) =>
+                                          idx === cIdx
+                                            ? {
+                                                ...c,
+                                                images: Array.from(
+                                                  new Set([...c.images, ...data.urls])
+                                                ),
+                                                imageUrlsText: Array.from(
+                                                  new Set([...c.images, ...data.urls])
+                                                ).join("\n"),
+                                              }
+                                            : c
+                                        )
+                                      );
+                                    }
+                                    e.target.value = "";
+                                  }}
+                                />
+                              </label>
+                            </div>
+                            <TextArea
+                              rows={2}
+                              value={colorItem.imageUrlsText}
+                              onChange={(e) =>
+                                setColorsList((prev) =>
+                                  prev.map((c, idx) =>
+                                    idx === cIdx
+                                      ? { ...c, imageUrlsText: e.target.value }
+                                      : c
+                                  )
+                                )
+                              }
+                              placeholder={t("colorImagesPlaceholder")}
+                              fullWidth
+                            />
+                          </div>
+
+                          {/* Per-size stock grid for this color */}
+                          {activeSizes.length > 0 && colorItem.nameEn.trim() && (
+                            <div className="space-y-1.5">
+                              <Label className="text-[11px] text-[var(--ink-muted)]">
+                                {t("variantStockMatrix")}
+                              </Label>
+                              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                                {activeSizes.map((sz) => {
+                                  const key = `${colorItem.nameEn.trim().toLowerCase()}__${sz}`;
+                                  const val =
+                                    variantStockMap[key]?.stockQuantity ??
+                                    stockQuantity ??
+                                    "0";
+                                  return (
+                                    <div
+                                      key={sz}
+                                      className="rounded-lg border border-[var(--border-hairline)] bg-white p-2"
+                                    >
+                                      <p className="mb-1 text-[11px] font-semibold">
+                                        EU {sz}
+                                      </p>
+                                      <Input
+                                        type="number"
+                                        min={0}
+                                        value={val}
+                                        onChange={(e) =>
+                                          setVariantStockMap((prev) => ({
+                                            ...prev,
+                                            [key]: {
+                                              id:
+                                                prev[key]?.id ||
+                                                `${colorItem.nameEn.trim().toLowerCase().replace(/[^a-z0-9]+/g, "")}-${sz}`,
+                                              sku: prev[key]?.sku || "",
+                                              stockQuantity: e.target.value,
+                                              soldQuantity:
+                                                prev[key]?.soldQuantity ?? 0,
+                                            },
+                                          }))
+                                        }
+                                        fullWidth
+                                      />
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
 
                   {/* Custom Options Builder */}

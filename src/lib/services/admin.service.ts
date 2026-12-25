@@ -9,6 +9,7 @@ import {
   OrderModel,
   ProductModel,
   RefundModel,
+  StockMovementModel,
   StoreSettingsModel,
   UserModel,
   getNextSequence,
@@ -366,6 +367,7 @@ export async function updateAdminOrder(
   if (!order) return null;
 
   const prevPaymentStatus = order.paymentStatus;
+  const prevStatus = order.status;
 
   if (input.status) order.status = input.status;
   if (input.paymentStatus) order.paymentStatus = input.paymentStatus;
@@ -379,6 +381,95 @@ export async function updateAdminOrder(
   }
   if (typeof input.adminNotes === "string") {
     order.adminNotes = input.adminNotes;
+  }
+
+  const shouldRestoreOnCancel =
+    input.status === "cancelled" &&
+    prevStatus !== "cancelled" &&
+    !order.stockRestored;
+
+  const shouldRestoreOnReturn =
+    input.status === "returned" &&
+    input.restockReturned === true &&
+    !order.stockRestored;
+
+  if (shouldRestoreOnCancel || shouldRestoreOnReturn) {
+    const movementType = shouldRestoreOnCancel
+      ? "order_cancellation"
+      : "order_return";
+    const movementReason = shouldRestoreOnCancel
+      ? `Order ${order.orderNumber} cancelled`
+      : `Order ${order.orderNumber} returned & restocked`;
+
+    for (const item of order.items) {
+      const prodDoc = await ProductModel.findById(item.product).lean();
+      if (!prodDoc) continue;
+
+      if (prodDoc.variants && prodDoc.variants.length > 0) {
+        const matchedVariant = prodDoc.variants.find(
+          (v) =>
+            (item.variantId && v.id === item.variantId) ||
+            (v.size === item.size &&
+              v.color.toLowerCase() === item.color.toLowerCase())
+        );
+
+        if (matchedVariant) {
+          await ProductModel.updateOne(
+            { _id: item.product, "variants.id": matchedVariant.id },
+            {
+              $inc: {
+                "variants.$.stockQuantity": item.quantity,
+                "variants.$.soldQuantity": -Math.min(
+                  matchedVariant.soldQuantity || 0,
+                  item.quantity
+                ),
+                stockQuantity: item.quantity,
+              },
+            }
+          );
+
+          await StockMovementModel.create({
+            product: prodDoc._id,
+            productName: prodDoc.name,
+            variantId: matchedVariant.id,
+            sku: matchedVariant.sku,
+            color: item.color,
+            size: item.size,
+            type: movementType,
+            previousQuantity: matchedVariant.stockQuantity,
+            newQuantity: matchedVariant.stockQuantity + item.quantity,
+            delta: item.quantity,
+            reason: movementReason,
+            adminUser: actorName,
+            orderNumber: order.orderNumber,
+          });
+          continue;
+        }
+      }
+
+      await ProductModel.updateOne(
+        { _id: item.product },
+        { $inc: { stockQuantity: item.quantity } }
+      );
+
+      await StockMovementModel.create({
+        product: prodDoc._id,
+        productName: prodDoc.name,
+        variantId: "",
+        sku: item.sku,
+        color: item.color,
+        size: item.size,
+        type: movementType,
+        previousQuantity: prodDoc.stockQuantity,
+        newQuantity: prodDoc.stockQuantity + item.quantity,
+        delta: item.quantity,
+        reason: movementReason,
+        adminUser: actorName,
+        orderNumber: order.orderNumber,
+      });
+    }
+
+    order.stockRestored = true;
   }
 
   order.history.push({
@@ -497,7 +588,20 @@ export async function listAdminProducts(params: {
           ? (p.category as { name: { en: string; ar: string } }).name
           : { en: "", ar: "" },
       sizes: p.sizes,
-      colors: p.colors,
+      colors: p.colors.map((c) => ({
+        name: c.name,
+        hex: c.hex,
+        images: c.images || [],
+      })),
+      variants: (p.variants || []).map((v) => ({
+        id: v.id,
+        sku: v.sku,
+        color: v.color,
+        colorHex: v.colorHex || "",
+        size: v.size,
+        stockQuantity: v.stockQuantity ?? 0,
+        soldQuantity: v.soldQuantity ?? 0,
+      })),
       customOptions: (p.customOptions || []).map((g) => ({
         id: g.id,
         name: g.name,
@@ -576,6 +680,24 @@ export async function createAdminProduct(
   const slug = await resolveUniqueProductSlug(input.slug, input.nameEn);
   const sku = await resolveUniqueProductSku(input.sku);
 
+  const variants = (input.variants || []).map((v) => ({
+    id: v.id,
+    sku: v.sku.toUpperCase(),
+    color: v.color,
+    colorHex: v.colorHex || "",
+    size: v.size,
+    stockQuantity: v.stockQuantity,
+    soldQuantity: v.soldQuantity ?? 0,
+  }));
+  const computedStock =
+    variants.length > 0
+      ? variants.reduce((sum, v) => sum + v.stockQuantity, 0)
+      : input.stockQuantity;
+  const computedSizes =
+    input.sizes.length > 0
+      ? input.sizes
+      : Array.from(new Set(variants.map((v) => v.size)));
+
   const doc = await ProductModel.create({
     name: { en: input.nameEn, ar: input.nameAr },
     description: { en: input.descriptionEn, ar: input.descriptionAr },
@@ -587,11 +709,13 @@ export async function createAdminProduct(
     shippingPrice: input.shippingPrice ?? null,
     category: input.categoryId,
     images: input.images,
-    sizes: input.sizes,
+    sizes: computedSizes,
     colors: input.colors.map((c) => ({
       name: { en: c.nameEn, ar: c.nameAr },
       hex: c.hex,
+      images: c.images || [],
     })),
+    variants,
     customOptions: (input.customOptions || []).map((g) => ({
       id: g.id,
       name: { en: g.nameEn, ar: g.nameAr },
@@ -602,7 +726,7 @@ export async function createAdminProduct(
         extraPrice: ch.extraPrice,
       })),
     })),
-    stockQuantity: input.stockQuantity,
+    stockQuantity: computedStock,
     isActive: input.isActive,
     isArchived: false,
     isFeatured: input.isFeatured,
@@ -624,6 +748,24 @@ export async function updateAdminProduct(
       ? input.sku.trim().toUpperCase()
       : existing.sku;
 
+  const variants = (input.variants || []).map((v) => ({
+    id: v.id,
+    sku: v.sku.toUpperCase(),
+    color: v.color,
+    colorHex: v.colorHex || "",
+    size: v.size,
+    stockQuantity: v.stockQuantity,
+    soldQuantity: v.soldQuantity ?? 0,
+  }));
+  const computedStock =
+    variants.length > 0
+      ? variants.reduce((sum, v) => sum + v.stockQuantity, 0)
+      : input.stockQuantity;
+  const computedSizes =
+    input.sizes.length > 0
+      ? input.sizes
+      : Array.from(new Set(variants.map((v) => v.size)));
+
   return ProductModel.findByIdAndUpdate(
     id,
     {
@@ -638,11 +780,13 @@ export async function updateAdminProduct(
         shippingPrice: input.shippingPrice ?? null,
         category: input.categoryId,
         images: input.images,
-        sizes: input.sizes,
+        sizes: computedSizes,
         colors: input.colors.map((c) => ({
           name: { en: c.nameEn, ar: c.nameAr },
           hex: c.hex,
+          images: c.images || [],
         })),
+        variants,
         customOptions: (input.customOptions || []).map((g) => ({
           id: g.id,
           name: { en: g.nameEn, ar: g.nameAr },
@@ -653,7 +797,7 @@ export async function updateAdminProduct(
             extraPrice: ch.extraPrice,
           })),
         })),
-        stockQuantity: input.stockQuantity,
+        stockQuantity: computedStock,
         isActive: input.isActive,
         isFeatured: input.isFeatured,
       },
@@ -1059,4 +1203,245 @@ export async function updateAdminUserCredentials(
     isActive: Boolean(user.isActive),
     createdAt: user.createdAt.toISOString(),
   };
+}
+
+export interface InventoryVariantRow {
+  productId: string;
+  productName: { en: string; ar: string };
+  variantId: string;
+  color: string;
+  colorHex: string;
+  size: string;
+  sku: string;
+  availableStock: number;
+  soldQuantity: number;
+  stockStatus: "in_stock" | "low_stock" | "out_of_stock";
+}
+
+export interface StockMovementRow {
+  id: string;
+  productId: string;
+  productName: { en: string; ar: string };
+  variantId: string;
+  sku: string;
+  color: string;
+  size: string;
+  type: string;
+  previousQuantity: number;
+  newQuantity: number;
+  delta: number;
+  reason: string;
+  adminUser: string;
+  orderNumber: string;
+  createdAt: string;
+}
+
+export async function getAdminInventory(params?: {
+  q?: string;
+  status?: string;
+}): Promise<{
+  items: InventoryVariantRow[];
+  movements: StockMovementRow[];
+}> {
+  await ensureSeeded();
+  await connectToDatabase();
+
+  const products = await ProductModel.find({ isArchived: { $ne: true } })
+    .sort({ createdAt: -1 })
+    .lean();
+
+  const items: InventoryVariantRow[] = [];
+  const qLower = params?.q?.trim().toLowerCase() || "";
+  const statusFilter = params?.status || "all";
+
+  for (const p of products) {
+    if (p.variants && p.variants.length > 0) {
+      for (const v of p.variants) {
+        const stockStatus: InventoryVariantRow["stockStatus"] =
+          v.stockQuantity <= 0
+            ? "out_of_stock"
+            : v.stockQuantity <= 5
+              ? "low_stock"
+              : "in_stock";
+
+        if (statusFilter !== "all" && stockStatus !== statusFilter) continue;
+
+        if (
+          qLower &&
+          !p.name.en.toLowerCase().includes(qLower) &&
+          !p.name.ar.toLowerCase().includes(qLower) &&
+          !v.sku.toLowerCase().includes(qLower) &&
+          !v.color.toLowerCase().includes(qLower) &&
+          !v.size.toLowerCase().includes(qLower)
+        ) {
+          continue;
+        }
+
+        items.push({
+          productId: p._id.toString(),
+          productName: { en: p.name.en, ar: p.name.ar },
+          variantId: v.id,
+          color: v.color,
+          colorHex: v.colorHex || "",
+          size: v.size,
+          sku: v.sku,
+          availableStock: v.stockQuantity,
+          soldQuantity: v.soldQuantity ?? 0,
+          stockStatus,
+        });
+      }
+    } else {
+      const stockStatus: InventoryVariantRow["stockStatus"] =
+        p.stockQuantity <= 0
+          ? "out_of_stock"
+          : p.stockQuantity <= 5
+            ? "low_stock"
+            : "in_stock";
+
+      if (statusFilter !== "all" && stockStatus !== statusFilter) continue;
+
+      if (
+        qLower &&
+        !p.name.en.toLowerCase().includes(qLower) &&
+        !p.name.ar.toLowerCase().includes(qLower) &&
+        !p.sku.toLowerCase().includes(qLower)
+      ) {
+        continue;
+      }
+
+      items.push({
+        productId: p._id.toString(),
+        productName: { en: p.name.en, ar: p.name.ar },
+        variantId: "",
+        color: p.colors?.[0]?.name.en || "Default",
+        colorHex: p.colors?.[0]?.hex || "",
+        size: p.sizes?.join(", ") || "Default",
+        sku: p.sku,
+        availableStock: p.stockQuantity,
+        soldQuantity: 0,
+        stockStatus,
+      });
+    }
+  }
+
+  const movementDocs = await StockMovementModel.find()
+    .sort({ createdAt: -1 })
+    .limit(60)
+    .lean();
+
+  const movements: StockMovementRow[] = movementDocs.map((m) => ({
+    id: m._id.toString(),
+    productId: m.product.toString(),
+    productName: m.productName,
+    variantId: m.variantId || "",
+    sku: m.sku,
+    color: m.color,
+    size: m.size,
+    type: m.type,
+    previousQuantity: m.previousQuantity,
+    newQuantity: m.newQuantity,
+    delta: m.delta,
+    reason: m.reason,
+    adminUser: m.adminUser || "",
+    orderNumber: m.orderNumber || "",
+    createdAt: m.createdAt ? new Date(m.createdAt).toISOString() : new Date().toISOString(),
+  }));
+
+  return { items, movements };
+}
+
+export async function adjustAdminInventory(
+  input: {
+    productId: string;
+    variantId?: string;
+    color?: string;
+    size?: string;
+    mode: "set" | "increase" | "decrease";
+    quantity: number;
+    reason: string;
+  },
+  actorName: string
+) {
+  if (!mongoose.Types.ObjectId.isValid(input.productId)) {
+    throw new Error("PRODUCT_NOT_FOUND");
+  }
+  await connectToDatabase();
+
+  const product = await ProductModel.findById(input.productId).exec();
+  if (!product) {
+    throw new Error("PRODUCT_NOT_FOUND");
+  }
+
+  if (input.variantId && product.variants && product.variants.length > 0) {
+    const variant = product.variants.find((v) => v.id === input.variantId);
+    if (!variant) {
+      throw new Error("VARIANT_NOT_FOUND");
+    }
+
+    const previousQuantity = variant.stockQuantity;
+    let newQuantity = previousQuantity;
+    if (input.mode === "set") newQuantity = input.quantity;
+    else if (input.mode === "increase") newQuantity = previousQuantity + input.quantity;
+    else if (input.mode === "decrease") newQuantity = previousQuantity - input.quantity;
+
+    if (newQuantity < 0) {
+      throw new Error("NEGATIVE_STOCK");
+    }
+
+    const delta = newQuantity - previousQuantity;
+    variant.stockQuantity = newQuantity;
+    product.stockQuantity = product.variants.reduce(
+      (sum, v) => sum + v.stockQuantity,
+      0
+    );
+    await product.save();
+
+    await StockMovementModel.create({
+      product: product._id,
+      productName: product.name,
+      variantId: variant.id,
+      sku: variant.sku,
+      color: variant.color,
+      size: variant.size,
+      type: "adjustment",
+      previousQuantity,
+      newQuantity,
+      delta,
+      reason: input.reason,
+      adminUser: actorName,
+    });
+
+    return { previousQuantity, newQuantity, delta };
+  }
+
+  const previousQuantity = product.stockQuantity;
+  let newQuantity = previousQuantity;
+  if (input.mode === "set") newQuantity = input.quantity;
+  else if (input.mode === "increase") newQuantity = previousQuantity + input.quantity;
+  else if (input.mode === "decrease") newQuantity = previousQuantity - input.quantity;
+
+  if (newQuantity < 0) {
+    throw new Error("NEGATIVE_STOCK");
+  }
+
+  const delta = newQuantity - previousQuantity;
+  product.stockQuantity = newQuantity;
+  await product.save();
+
+  await StockMovementModel.create({
+    product: product._id,
+    productName: product.name,
+    variantId: "",
+    sku: product.sku,
+    color: input.color || "Default",
+    size: input.size || "Default",
+    type: "adjustment",
+    previousQuantity,
+    newQuantity,
+    delta,
+    reason: input.reason,
+    adminUser: actorName,
+  });
+
+  return { previousQuantity, newQuantity, delta };
 }

@@ -22,6 +22,10 @@ export interface IStoreSettings extends Document {
   supportPhone: string;
   address: LocalizedText;
   instagramUrl?: string;
+  facebookUrl?: string;
+  tiktokUrl?: string;
+  whatsappUrl?: string;
+  youtubeUrl?: string;
   isMaintenanceMode: boolean;
   rolePermissions?: Record<string, string[]>;
   createdAt: Date;
@@ -126,6 +130,26 @@ const StoreSettingsSchema = new Schema<IStoreSettings>(
     instagramUrl: {
       type: String,
       default: "https://instagram.com",
+    },
+    facebookUrl: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    tiktokUrl: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    whatsappUrl: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    youtubeUrl: {
+      type: String,
+      default: "",
+      trim: true,
     },
     isMaintenanceMode: {
       type: Boolean,
