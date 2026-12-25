@@ -68,13 +68,22 @@ export default async function HomePage({
   const heroImage =
     featuredProducts[0]?.images[0] ||
     newArrivals[0]?.images[0] ||
-    "https://images.unsplash.com/photo-1552346154-21d32810aba3?auto=format&fit=crop&w=1200&q=85";
+    "/images/hero-bg.jpg";
 
   return (
-    <div className="bg-white">
+    <div className="bg-transparent">
       {/* Minimal Editorial Sneaker Hero */}
-      <section className="border-b border-[var(--border-hairline)] bg-white">
-        <div className="atelier-container grid items-center gap-10 py-12 md:grid-cols-12 md:py-20">
+      <section className="relative overflow-hidden border-b border-[var(--border-hairline)] bg-white">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-35"
+          style={{ backgroundImage: "url('/images/hero-bg.jpg')" }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/70 via-white/50 to-white/90"
+        />
+        <div className="atelier-container relative grid items-center gap-10 py-12 md:grid-cols-12 md:py-20">
           <div className="space-y-6 md:col-span-6">
             <p className="text-xs font-semibold tracking-[0.22em] text-[var(--ink-muted)] uppercase">
               {t("heroEyebrow")}
