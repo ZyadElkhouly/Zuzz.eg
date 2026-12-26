@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, Minus, Play, Plus, ShoppingBag, Truck } from "lucide-react";
+import { Check, Minus, Play, Plus, RotateCw, ShoppingBag, Truck } from "lucide-react";
 import { Button, Chip, Separator, toast } from "@heroui/react";
 import { useCart } from "@/components/providers/CartProvider";
 import {
@@ -51,6 +51,8 @@ export function ProductDetailClient({
   });
 
   const [activeImage, setActiveImage] = useState(0);
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0, active: false });
+  const [autoSpin360, setAutoSpin360] = useState(false);
   const [selectedCustomChoices, setSelectedCustomChoices] = useState<
     Record<string, string>
   >(() => {
@@ -165,17 +167,67 @@ export function ProductDetailClient({
 
   return (
     <div className="grid gap-10 lg:grid-cols-12 lg:gap-14">
-      {/* Gallery */}
+      {/* Gallery with 3D Interactive Stage */}
       <div className="space-y-4 lg:col-span-7">
-        <div className="relative aspect-square w-full overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]">
+        <div
+          onPointerMove={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const px = (e.clientX - rect.left) / rect.width - 0.5;
+            const py = (e.clientY - rect.top) / rect.height - 0.5;
+            setTilt({ rx: -py * 12, ry: px * 12, active: true });
+          }}
+          onPointerLeave={() => setTilt({ rx: 0, ry: 0, active: false })}
+          style={{
+            transform: tilt.active
+              ? `perspective(1100px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) scale3d(1.02, 1.02, 1.02)`
+              : "perspective(1100px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)",
+            transition: tilt.active
+              ? "transform 80ms ease-out"
+              : "transform 420ms cubic-bezier(0.22, 1, 0.36, 1)",
+          }}
+          className="relative aspect-square w-full overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] shadow-md will-change-transform"
+        >
+          <span className="pointer-events-none absolute top-3 end-3 z-20 rounded-full bg-[#172C49]/85 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#F2C52C] backdrop-blur">
+            3D VIEW
+          </span>
+          {galleryMedia.length > 1 && (
+            <button
+              type="button"
+              onClick={() => {
+                const next = !autoSpin360;
+                setAutoSpin360(next);
+                if (next && galleryImages.length > 1) {
+                  let idx = activeImage;
+                  const id = window.setInterval(() => {
+                    idx = (idx + 1) % galleryImages.length;
+                    setActiveImage(idx);
+                  }, 1400);
+                  (window as unknown as Record<string, number>).__zuzzSpinId = id;
+                } else {
+                  const id = (window as unknown as Record<string, number>).__zuzzSpinId;
+                  if (id) window.clearInterval(id);
+                }
+              }}
+              className={`absolute top-3 start-3 z-20 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold backdrop-blur transition-colors ${
+                autoSpin360
+                  ? "bg-[#F2C52C] text-[#172C49]"
+                  : "bg-[#172C49]/85 text-[#E8DCC5] hover:bg-[#172C49]"
+              }`}
+            >
+              <RotateCw className={`h-3 w-3 ${autoSpin360 ? "animate-spin" : ""}`} />
+              <span>360°</span>
+            </button>
+          )}
           {galleryMedia[activeImage]?.type === "video" ? (
             <video
               key={galleryMedia[activeImage].src}
               src={galleryMedia[activeImage].src}
               controls
+              autoPlay
+              loop
               muted
               playsInline
-              className="h-full w-full object-cover"
+              className="h-full w-full bg-[#EFE6D5] object-contain"
             />
           ) : galleryMedia[activeImage] ? (
             <Image
@@ -188,7 +240,7 @@ export function ProductDetailClient({
             />
           ) : (
             <div className="flex h-full items-center justify-center text-xs tracking-widest text-[var(--ink-muted)] uppercase">
-              SNEAKER
+              ZUZZ
             </div>
           )}
         </div>
